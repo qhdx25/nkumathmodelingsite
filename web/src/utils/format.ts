@@ -9,6 +9,14 @@ export function formatDate(value?: string | null): string {
   })
 }
 
+export function formatCurrency(value: number): string {
+  return new Intl.NumberFormat('zh-CN', {
+    style: 'currency',
+    currency: 'CNY',
+    minimumFractionDigits: 2,
+  }).format(value)
+}
+
 export const categoryLabels: Record<string, string> = {
   foundation: '数学理论',
   implementation: '编程实现',
@@ -28,6 +36,15 @@ export const statusLabels: Record<string, string> = {
   pending: '待处理',
   accepted: '已通过',
   rejected: '已拒绝',
+  approved: '已通过',
+}
+
+export const fundingCategoryLabels: Record<string, string> = {
+  activity: '活动经费',
+  travel: '差旅交通',
+  material: '物资采购',
+  contest: '竞赛报名',
+  other: '其他支出',
 }
 
 export const awardLevelLabels: Record<string, string> = {
@@ -40,5 +57,6 @@ export const awardLevelLabels: Record<string, string> = {
 }
 
 export function label(key: string): string {
-  return statusLabels[key] || categoryLabels[key] || awardLevelLabels[key] || key
+  return statusLabels[key] || categoryLabels[key] || awardLevelLabels[key] ||
+    fundingCategoryLabels[key] || key
 }

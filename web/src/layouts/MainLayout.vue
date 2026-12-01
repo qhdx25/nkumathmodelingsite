@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Bell, DataAnalysis, Document, House, Message,
-  Monitor, Search, Setting, SwitchButton, User, UserFilled,
+  Monitor, Search, Setting, SwitchButton, User, UserFilled, Wallet,
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { messageApi } from '@/api'
@@ -70,6 +70,9 @@ async function logout() {
         </el-menu-item>
         <el-menu-item v-if="store.isLoggedIn" index="/chat">
           <el-icon><Message /></el-icon><template #title>团队交流</template>
+        </el-menu-item>
+        <el-menu-item v-if="store.isLoggedIn" index="/funding">
+          <el-icon><Wallet /></el-icon><template #title>资金审批</template>
         </el-menu-item>
         <el-menu-item v-if="store.isAdmin" index="/admin">
           <el-icon><Setting /></el-icon><template #title>后台管理</template>

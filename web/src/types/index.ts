@@ -301,3 +301,59 @@ export interface NotificationOut {
   is_read: boolean
   created_at: string
 }
+
+// ---------- 资金审批 ----------
+export type FundingStatus = 'pending' | 'approved' | 'rejected'
+export type FundingCategory =
+  | 'activity'
+  | 'travel'
+  | 'material'
+  | 'contest'
+  | 'other'
+
+export interface FundingPerson {
+  id: number
+  username: string
+  real_name: string | null
+  school: string | null
+  student_number: string | null
+  college: string | null
+}
+
+export interface FundingTimelineEvent {
+  id: number
+  action: 'submitted' | 'approved' | 'rejected'
+  operator: FundingPerson
+  note: string | null
+  created_at: string
+}
+
+export interface FundingRequestOut {
+  id: number
+  applicant_id: number
+  title: string
+  category: FundingCategory
+  amount: number
+  purpose: string
+  budget_details: string | null
+  expected_date: string | null
+  status: FundingStatus
+  review_note: string | null
+  reviewed_by: number | null
+  created_at: string
+  updated_at: string
+  reviewed_at: string | null
+}
+
+export interface FundingRequestDetail extends FundingRequestOut {
+  applicant: FundingPerson
+  timeline: FundingTimelineEvent[]
+}
+
+export interface FundingStats {
+  total: number
+  pending: number
+  approved: number
+  rejected: number
+  approved_amount: number
+}

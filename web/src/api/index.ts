@@ -22,6 +22,10 @@ import type {
   ApplicationWithApplicant,
   Capability,
   ChatPolicy,
+  FundingCategory,
+  FundingRequestDetail,
+  FundingStats,
+  FundingStatus,
   MessageOut,
   NotificationOut,
   Page,
@@ -258,4 +262,44 @@ export const adminApi = {
     responseType: 'blob',
     timeout: 120000,
   }),
+}
+
+// ---------- 资金审批 ----------
+export const fundingApi = {
+  submit: (data: {
+    title: string
+    category: FundingCategory
+    amount: number
+    purpose: string
+    budget_details?: string
+    expected_date?: string
+  }) => http.post<FundingRequestDetail>('/funding/requests', data),
+  mine: (status?: FundingStatus) =>
+    http.get<FundingRequestDetail[]>('/funding/requests/mine', {
+      params: status ? { status } : {},
+    }),
+  detail: (id: number) =>
+    http.get<FundingRequestDetail>(`/funding/requests/${id}`),
+  adminRequests: (params: {
+    status?: FundingStatus | ''
+    category?: FundingCategory | ''
+    keyword?: string
+    skip?: number
+    limit?: number
+  } = {}) =>
+    http.get<Page<FundingRequestDetail>>('/funding/admin/requests', {
+      params: {
+        skip: params.skip ?? 0,
+        limit: params.limit ?? 50,
+        ...(params.status ? { status: params.status } : {}),
+        ...(params.category ? { category: params.category } : {}),
+        ...(params.keyword ? { keyword: params.keyword } : {}),
+      },
+    }),
+  stats: () => http.get<FundingStats>('/funding/admin/stats'),
+  review: (id: number, decision: 'approve' | 'reject', reviewNote?: string) =>
+    http.post<FundingRequestDetail>(`/funding/requests/${id}/review`, {
+      decision,
+      review_note: reviewNote || undefined,
+    }),
 }

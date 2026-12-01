@@ -80,6 +80,33 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
+  {
+    path: '/funding',
+    component: () => import('@/layouts/FundingLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        redirect: '/funding/requests',
+      },
+      {
+        path: 'requests',
+        name: 'funding-requests',
+        component: () => import('@/views/funding/FundingRequestsView.vue'),
+        meta: { requiresAuth: true, title: '我的资金申请' },
+      },
+      {
+        path: 'review',
+        name: 'funding-review',
+        component: () => import('@/views/funding/FundingReviewView.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresAdmin: true,
+          title: '审批中心',
+        },
+      },
+    ],
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
