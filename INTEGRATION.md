@@ -1,6 +1,6 @@
 # 官网与协会组队平台部署
 
-官网保持根目录 Vue 项目，`/team` 为协会组队平台入口。独立模块位于 `services/mathteam/`，来源 Team 分支提交 `226a437`，官网基础为 main 提交 `078321c`。通过目录迁入整合，不强行合并无共同祖先的历史。
+官网保持根目录 Vue 项目，`/team` 为协会组队平台入口。独立模块位于 `services/mathteam/`，来源 Team 分支提交 `6a31cd7`，官网基础为 main 提交 `078321c`。通过目录迁入整合，不强行合并无共同祖先的历史。
 
 ## 官网 Vercel 项目
 
@@ -32,6 +32,7 @@ AUTO_CREATE_TABLES=false
 SEED_DEMO_DATA=false
 ALLOWED_ORIGINS=https://你的组队平台域名
 CHAT_UPLOAD_DIR=/data/chat
+ASSESSMENT_UPLOAD_DIR=/data/assessments
 RESUME_UPLOAD_DIR=/data/resumes
 ```
 

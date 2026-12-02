@@ -80,11 +80,108 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
+  {
+    path: '/assessments',
+    component: () => import('@/layouts/AssessmentLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'assessment-list',
+        component: () => import('@/views/assessments/AssessmentListView.vue'),
+        meta: {
+          requiresAuth: true,
+          nonTeacherOnly: true,
+          title: '测试列表',
+        },
+      },
+      {
+        path: 'results',
+        name: 'assessment-results',
+        component: () => import('@/views/assessments/AssessmentResultsView.vue'),
+        meta: {
+          requiresAuth: true,
+          nonTeacherOnly: true,
+          title: '成绩查询',
+        },
+      },
+      {
+        path: 'manage',
+        name: 'assessment-manage',
+        component: () =>
+          import('@/views/assessments/TeacherAssessmentsView.vue'),
+        meta: {
+          requiresAuth: true,
+          teacherOnly: true,
+          title: '发布测试',
+        },
+      },
+      {
+        path: 'grading',
+        name: 'assessment-grading',
+        component: () => import('@/views/assessments/TeacherReviewView.vue'),
+        meta: {
+          requiresAuth: true,
+          teacherOnly: true,
+          reviewTab: 'grading',
+          title: '批阅试卷',
+        },
+      },
+      {
+        path: 'overview',
+        name: 'assessment-overview',
+        component: () => import('@/views/assessments/TeacherReviewView.vue'),
+        meta: {
+          requiresAuth: true,
+          teacherOnly: true,
+          reviewTab: 'overview',
+          title: '查看作答情况',
+        },
+      },
+      {
+        path: ':id(\\d+)',
+        name: 'assessment-detail',
+        component: () => import('@/views/assessments/AssessmentDetailView.vue'),
+        meta: {
+          requiresAuth: true,
+          nonTeacherOnly: true,
+          title: '在线作答',
+        },
+      },
+    ],
+  },
+  {
+    path: '/funding',
+    component: () => import('@/layouts/FundingLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        redirect: '/funding/requests',
+      },
+      {
+        path: 'requests',
+        name: 'funding-requests',
+        component: () => import('@/views/funding/FundingRequestsView.vue'),
+        meta: { requiresAuth: true, title: '我的资金申请' },
+      },
+      {
+        path: 'review',
+        name: 'funding-review',
+        component: () => import('@/views/funding/FundingReviewView.vue'),
+        meta: {
+          requiresAuth: true,
+          requiresAdmin: true,
+          title: '审批中心',
+        },
+      },
+    ],
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes,
 })
 
@@ -108,8 +205,14 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAdmin && !store.isAdmin) {
     return { name: 'home' }
   }
-  if (to.meta.participantOnly && store.isAssociationAdmin) {
-    return { name: 'admin' }
+  if (to.meta.teacherOnly && !store.isTeacher) {
+    return { name: 'assessment-list' }
+  }
+  if (to.meta.nonTeacherOnly && store.isTeacher) {
+    return { name: 'assessment-manage' }
+  }
+  if (to.meta.participantOnly && !store.canParticipate) {
+    return { name: 'assessment-manage' }
   }
   return true
 })

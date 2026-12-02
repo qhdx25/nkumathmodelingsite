@@ -20,8 +20,20 @@ import ElMessage from 'element-plus/es/components/message/index.mjs'
 import type {
   ApplicationOut,
   ApplicationWithApplicant,
+  Assessment,
+  AssessmentCreate,
+  AssessmentFileKind,
+  AssessmentFileOut,
+  AssessmentGrade,
+  AssessmentResult,
+  AssessmentStats,
+  AssessmentSubmission,
   Capability,
   ChatPolicy,
+  FundingCategory,
+  FundingRequestDetail,
+  FundingStats,
+  FundingStatus,
   MessageOut,
   NotificationOut,
   Page,
@@ -35,7 +47,9 @@ import type {
   TeamDetail,
   TeamOut,
   TeamProfileOut,
+  TeacherSubmission,
   Token,
+  SubmissionDetail,
   UserOut,
 } from '@/types'
 
@@ -50,10 +64,18 @@ interface ApiClient extends Pick<AxiosInstance, 'interceptors'> {
 }
 
 const rawHttp = axios.create({
-  // Vite 开发服务器把 /api 转发到 FastAPI；生产由 Nginx 同域转发
-  baseURL: import.meta.env.VITE_API_BASE || '/api/v1',
+  // 开发环境基路径为 /，生产构建可位于 /team/ 等子路径。
+  baseURL:
+    import.meta.env.VITE_API_BASE ||
+    `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`,
   timeout: 15000,
 })
+
+const appBasePath = import.meta.env.BASE_URL.replace(/\/$/, '')
+const loginPath = `${appBasePath}/login` || '/login'
+const isLoginPage = () =>
+  location.pathname === loginPath ||
+  location.pathname === `${loginPath}/`
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
@@ -81,6 +103,7 @@ rawHttp.interceptors.response.use(
   (response) => response.data,
   (error: AxiosError<{ message?: string; detail?: string }>) => {
     const status = error.response?.status
+    const isLoginRequest = error.config?.url?.replace(/\/+$/, '') === '/auth/login'
     const message =
       error.response?.data?.message ||
       error.response?.data?.detail ||
@@ -88,10 +111,10 @@ rawHttp.interceptors.response.use(
 
     if (status === 401) {
       clearToken()
-      // 避免在登录页本身弹出“登录已过期”
-      if (!location.pathname.startsWith('/login')) {
+      // 登录表单的 401 由登录页展示明确错误，不触发全局重定向。
+      if (!isLoginRequest && !isLoginPage()) {
         ElMessage.warning(message)
-        setTimeout(() => location.href = '/login', 800)
+        setTimeout(() => location.assign(loginPath), 800)
       }
     } else {
       ElMessage.error(message)
@@ -112,8 +135,8 @@ export const authApi = {
     username: string
     email: string
     password: string
-    real_name?: string
-    school?: string
+    real_name: string
+    college: string
   }) => http.post<UserOut>('/auth/register', data),
   me: () => http.get<UserOut>('/auth/me'),
 }
@@ -222,6 +245,15 @@ export const messageApi = {
 
 // ---------- 后台 ----------
 export const adminApi = {
+  createTeacher: (data: {
+    username: string
+    email: string
+    password: string
+    real_name: string
+    school: string
+    college?: string
+    phone?: string
+  }) => http.post<UserOut>('/admin/users/teachers', data),
   users: (skip = 0, limit = 20) => http.get<Page<UserOut>>('/admin/users', { params: { skip, limit } }),
   teams: () => http.get<{
     id: number
@@ -241,12 +273,110 @@ export const adminApi = {
   setUserStatus: (id: number, status: 'active' | 'disabled') =>
     http.patch<UserOut>(`/admin/users/${id}/status`, undefined, { params: { status } }),
   removeRecruitment: (id: number) => http.delete(`/admin/recruitments/${id}`),
-  setAssociationAdmin: (id: number, enable: boolean) =>
-    http.patch<UserOut>(`/admin/users/${id}/association-admin`, undefined, {
+  setAdmin: (id: number, enable: boolean) =>
+    http.patch<UserOut>(`/admin/users/${id}/admin`, undefined, {
       params: { enable },
     }),
   exportTable: () => http.get<Blob>('/admin/export', {
     responseType: 'blob',
     timeout: 120000,
   }),
+}
+
+// ---------- 资金审批 ----------
+export const fundingApi = {
+  submit: (data: {
+    title: string
+    category: FundingCategory
+    amount: number
+    purpose: string
+    budget_details?: string
+    expected_date?: string
+  }) => http.post<FundingRequestDetail>('/funding/requests', data),
+  mine: (status?: FundingStatus) =>
+    http.get<FundingRequestDetail[]>('/funding/requests/mine', {
+      params: status ? { status } : {},
+    }),
+  detail: (id: number) =>
+    http.get<FundingRequestDetail>(`/funding/requests/${id}`),
+  adminRequests: (params: {
+    status?: FundingStatus | ''
+    category?: FundingCategory | ''
+    keyword?: string
+    skip?: number
+    limit?: number
+  } = {}) =>
+    http.get<Page<FundingRequestDetail>>('/funding/admin/requests', {
+      params: {
+        skip: params.skip ?? 0,
+        limit: params.limit ?? 50,
+        ...(params.status ? { status: params.status } : {}),
+        ...(params.category ? { category: params.category } : {}),
+        ...(params.keyword ? { keyword: params.keyword } : {}),
+      },
+    }),
+  stats: () => http.get<FundingStats>('/funding/admin/stats'),
+  review: (id: number, decision: 'approve' | 'reject', reviewNote?: string) =>
+    http.post<FundingRequestDetail>(`/funding/requests/${id}/review`, {
+      decision,
+      review_note: reviewNote || undefined,
+    }),
+}
+
+// ---------- 线上测试与阅卷 ----------
+export const assessmentApi = {
+  list: () => http.get<Assessment[]>('/assessments'),
+  detail: (id: number) => http.get<Assessment>(`/assessments/${id}`),
+  results: () => http.get<AssessmentResult[]>('/assessments/results'),
+  submit: (id: number, files: File[]) => {
+    const form = new FormData()
+    files.forEach((file) => form.append('files', file))
+    return http.post<AssessmentSubmission>(
+      `/assessments/${id}/submissions`,
+      form,
+      { timeout: 180000 },
+    )
+  },
+  downloadMaterial: (fileId: number) =>
+    http.get<Blob>(`/assessments/files/${fileId}/download`, {
+      responseType: 'blob',
+      timeout: 180000,
+    }),
+  downloadSubmissionFile: (fileId: number) =>
+    http.get<Blob>(`/assessments/submission-files/${fileId}/download`, {
+      responseType: 'blob',
+      timeout: 180000,
+    }),
+
+  teacherList: () => http.get<Assessment[]>('/assessments/manage'),
+  create: (data: AssessmentCreate) =>
+    http.post<Assessment>('/assessments', data),
+  update: (id: number, data: Partial<AssessmentCreate>) =>
+    http.patch<Assessment>(`/assessments/${id}`, data),
+  uploadMaterial: (id: number, kind: AssessmentFileKind, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return http.post<AssessmentFileOut>(
+      `/assessments/${id}/files`,
+      form,
+      { params: { kind }, timeout: 180000 },
+    )
+  },
+  deleteMaterial: (id: number, fileId: number) =>
+    http.delete<{ message: string }>(`/assessments/${id}/files/${fileId}`),
+  publish: (id: number) =>
+    http.post<Assessment>(`/assessments/${id}/publish`),
+  close: (id: number) =>
+    http.post<Assessment>(`/assessments/${id}/close`),
+  teacherSubmissions: (id: number) =>
+    http.get<TeacherSubmission[]>(`/assessments/${id}/submissions`),
+  teacherStats: (id: number) =>
+    http.get<AssessmentStats>(`/assessments/${id}/stats`),
+  submissionDetail: (submissionId: number) =>
+    http.get<SubmissionDetail>(`/assessments/submissions/${submissionId}`),
+  grade: (submissionId: number, score: number, comment?: string) =>
+    http.post<AssessmentGrade>(
+      `/assessments/submissions/${submissionId}/grade`,
+      { score, comment: comment || undefined },
+    ),
 }
