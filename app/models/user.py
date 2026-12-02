@@ -1,7 +1,7 @@
 """用户表与权限标记（教程第 04 章，设计说明书 2.1 节）。
 
 设计要点：
-- role 表示学生 / 队长的参赛身份，is_admin 独立表示后台管理权限；
+- role 表示学生 / 队长 / 教师的业务身份，is_admin 独立表示后台管理权限；
 - 密码字段叫 hashed_password，名字本身就是提醒：里面绝不是明文；
 - “队长”权限有两层含义：全局角色 USER_ROLE.LEADER，以及某支团队里
   TeamMember.role == LEADER（与具体团队关联），后者才是真正的授权依据。
@@ -23,6 +23,7 @@ def utcnow() -> datetime:
 class UserRole(str, enum.Enum):
     STUDENT = "student"          # 普通学生
     LEADER = "leader"            # 队长（全局标识，实际权限看团队成员表）
+    TEACHER = "teacher"          # 指导教师，不参与学生组队和线上测试
 
 
 class UserStatus(str, enum.Enum):

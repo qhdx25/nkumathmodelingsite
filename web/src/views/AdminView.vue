@@ -28,10 +28,20 @@ const teams = ref<AdminTeam[]>([])
 const recruitments = ref<{ id: number; title: string; status: string; team_id: number }[]>([])
 const chartEl = ref<HTMLElement | null>(null)
 const profileDialog = ref(false)
+const teacherDialog = ref(false)
+const teacherCreating = ref(false)
 const selectedProfile = ref<ProfileOut | null>(null)
 const loading = ref(false)
 const exporting = ref(false)
 let chart: ReturnType<typeof echarts.init> | null = null
+const teacherForm = ref({
+  username: '',
+  email: '',
+  password: '',
+  real_name: '',
+  school: '南开大学',
+  college: '',
+})
 
 const statsLabels: Record<string, string> = {
   users: '用户',
@@ -45,6 +55,7 @@ const statsLabels: Record<string, string> = {
 const roleLabels: Record<string, string> = {
   student: '学生',
   leader: '队长',
+  teacher: '指导教师',
 }
 
 async function load() {
@@ -143,6 +154,38 @@ async function toggleAdmin(user: UserOut) {
   await load()
 }
 
+function openTeacherDialog() {
+  teacherForm.value = {
+    username: '',
+    email: '',
+    password: '',
+    real_name: '',
+    school: '南开大学',
+    college: '',
+  }
+  teacherDialog.value = true
+}
+
+async function createTeacher() {
+  const form = teacherForm.value
+  if (!form.username || !form.email || !form.password || !form.real_name) {
+    ElMessage.warning('请填写用户名、邮箱、密码和姓名')
+    return
+  }
+  teacherCreating.value = true
+  try {
+    await adminApi.createTeacher({
+      ...form,
+      college: form.college || undefined,
+    })
+    ElMessage.success('教师账号已创建，并默认获得管理员权限')
+    teacherDialog.value = false
+    await load()
+  } finally {
+    teacherCreating.value = false
+  }
+}
+
 async function remove(id: number) {
   await ElMessageBox.confirm('确认下架这条招募信息？', '提示', {
     type: 'warning',
@@ -176,9 +219,12 @@ onUnmounted(() => {
           用户、团队、招募管理与运营数据统计
         </p>
       </div>
-      <el-button type="primary" :loading="exporting" @click="exportTable">
-        一键导出表格
-      </el-button>
+      <div class="header-actions">
+        <el-button @click="openTeacherDialog">创建教师账号</el-button>
+        <el-button type="primary" :loading="exporting" @click="exportTable">
+          一键导出表格
+        </el-button>
+      </div>
     </div>
 
     <div class="grid grid-two">
@@ -430,10 +476,68 @@ onUnmounted(() => {
         </div>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="teacherDialog" title="创建指导教师账号" width="560px">
+      <div class="teacher-tip">
+        教师身份与管理员权限相互独立；新教师账号创建时会默认开启管理员权限，
+        后续可在用户列表中单独调整。
+      </div>
+      <el-form label-position="top">
+        <div class="teacher-form-grid">
+          <el-form-item label="用户名" required>
+            <el-input v-model="teacherForm.username" />
+          </el-form-item>
+          <el-form-item label="真实姓名" required>
+            <el-input v-model="teacherForm.real_name" />
+          </el-form-item>
+          <el-form-item label="邮箱" required>
+            <el-input v-model="teacherForm.email" />
+          </el-form-item>
+          <el-form-item label="初始密码" required>
+            <el-input
+              v-model="teacherForm.password"
+              type="password"
+              show-password
+            />
+          </el-form-item>
+          <el-form-item label="学校">
+            <el-input v-model="teacherForm.school" />
+          </el-form-item>
+          <el-form-item label="学院">
+            <el-input v-model="teacherForm.college" />
+          </el-form-item>
+        </div>
+      </el-form>
+      <template #footer>
+        <el-button @click="teacherDialog = false">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="teacherCreating"
+          @click="createTeacher"
+        >
+          创建教师
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <style scoped>
+.header-actions { display: flex; gap: 10px; }
+.teacher-tip {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  color: var(--mt-muted);
+  font-size: 12px;
+  line-height: 1.65;
+  border-radius: 12px;
+  background: rgba(113, 10, 83, .055);
+}
+.teacher-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -594,5 +698,6 @@ onUnmounted(() => {
 @media (max-width: 760px) {
   .section-head { align-items: flex-start; }
   .section-count { margin-top: 2px; }
+  .teacher-form-grid { grid-template-columns: 1fr; }
 }
 </style>

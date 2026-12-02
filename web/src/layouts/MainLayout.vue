@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  Bell, DataAnalysis, Document, House, Message,
-  Monitor, Search, Setting, SwitchButton, User, UserFilled, Wallet,
+  Bell, DataAnalysis, Document, EditPen, House, Message,
+  Monitor, Reading, Search, Setting, SwitchButton, User, UserFilled, Wallet,
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { messageApi } from '@/api'
@@ -17,7 +17,7 @@ const drawerVisible = ref(false)
 
 const activeMenu = computed(() => route.path)
 const roleLabels: Record<string, string> = {
-  student: '学生', leader: '队长',
+  student: '学生', leader: '队长', teacher: '指导教师',
 }
 const roleLabel = computed(() => roleLabels[store.user?.role || ''] || '')
 
@@ -56,20 +56,26 @@ async function logout() {
         <el-menu-item index="/recruitments">
           <el-icon><Search /></el-icon><template #title>招募广场</template>
         </el-menu-item>
-        <el-menu-item v-if="store.isLoggedIn" index="/recommendations">
+        <el-menu-item v-if="store.isLoggedIn && store.canParticipate" index="/recommendations">
           <el-icon><DataAnalysis /></el-icon><template #title>智能推荐</template>
         </el-menu-item>
         <el-menu-item v-if="store.isLoggedIn" index="/profile">
           <el-icon><User /></el-icon><template #title>个人中心</template>
         </el-menu-item>
-        <el-menu-item v-if="store.isLoggedIn" index="/teams">
+        <el-menu-item v-if="store.isLoggedIn && store.canParticipate" index="/teams">
           <el-icon><UserFilled /></el-icon><template #title>我的团队</template>
         </el-menu-item>
-        <el-menu-item v-if="store.isLoggedIn" index="/applications">
+        <el-menu-item v-if="store.isLoggedIn && store.canParticipate" index="/applications">
           <el-icon><Document /></el-icon><template #title>申请管理</template>
         </el-menu-item>
-        <el-menu-item v-if="store.isLoggedIn" index="/chat">
+        <el-menu-item v-if="store.isLoggedIn && store.canParticipate" index="/chat">
           <el-icon><Message /></el-icon><template #title>团队交流</template>
+        </el-menu-item>
+        <el-menu-item v-if="store.isLoggedIn && store.canParticipate" index="/assessments">
+          <el-icon><EditPen /></el-icon><template #title>线上测试</template>
+        </el-menu-item>
+        <el-menu-item v-if="store.isLoggedIn && store.isTeacher" index="/assessments/manage">
+          <el-icon><Reading /></el-icon><template #title>线上阅卷</template>
         </el-menu-item>
         <el-menu-item v-if="store.isLoggedIn" index="/funding">
           <el-icon><Wallet /></el-icon><template #title>资金审批</template>

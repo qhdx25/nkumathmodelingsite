@@ -17,6 +17,12 @@ export function formatCurrency(value: number): string {
   }).format(value)
 }
 
+export function formatFileSize(value: number): string {
+  if (value < 1024) return `${value} B`
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`
+}
+
 export const categoryLabels: Record<string, string> = {
   foundation: '数学理论',
   implementation: '编程实现',
@@ -54,6 +60,14 @@ export const awardLevelLabels: Record<string, string> = {
   school: '校级奖项',
   participation: '参赛经历',
   other: '其他奖项',
+}
+
+export const assessmentPhaseLabels: Record<string, string> = {
+  draft: '草稿',
+  upcoming: '未开始',
+  open: '进行中',
+  ended: '已结束',
+  closed: '已关闭',
 }
 
 export function label(key: string): string {

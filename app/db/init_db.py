@@ -45,6 +45,7 @@ USER_SEED = [
     ("bob", "bob@example.com", "Bob", "北京大学", UserRole.LEADER, "123456", False),
     ("carol", "carol@example.com", "Carol", "浙江大学", UserRole.STUDENT, "123456", False),
     ("admin", "admin@example.com", "Admin", "平台", UserRole.STUDENT, "123456", True),
+    ("teacher", "teacher@example.com", "指导教师", "南开大学", UserRole.TEACHER, "123456", True),
 ]
 
 

@@ -9,6 +9,7 @@
 export type UserRole =
   | 'student'
   | 'leader'
+  | 'teacher'
 export type UserStatus = 'active' | 'disabled'
 
 export interface UserOut {
@@ -356,4 +357,148 @@ export interface FundingStats {
   approved: number
   rejected: number
   approved_amount: number
+}
+
+// ---------- 线上测试与阅卷 ----------
+export type AssessmentStatus = 'draft' | 'published' | 'closed'
+export type AssessmentPhase =
+  | 'draft'
+  | 'upcoming'
+  | 'open'
+  | 'ended'
+  | 'closed'
+export type AssessmentFileKind = 'paper' | 'bundle'
+
+export interface AssessmentFileOut {
+  id: number
+  kind: AssessmentFileKind
+  name: string
+  mime_type: string
+  size: number
+  download_url: string
+  created_at: string
+}
+
+export interface SubmissionFileOut {
+  id: number
+  name: string
+  mime_type: string
+  size: number
+  download_url: string
+}
+
+export interface AssessmentGrade {
+  score: number
+  comment: string | null
+  grader: {
+    id: number
+    username: string
+    real_name: string | null
+    school: string | null
+    student_number: string | null
+    college: string | null
+  } | null
+  graded_at: string
+}
+
+export interface AssessmentSubmission {
+  id: number
+  assessment_id: number
+  user_id: number
+  latest_version: number
+  submitted_at: string | null
+  files: SubmissionFileOut[]
+  grade: AssessmentGrade | null
+  is_graded: boolean
+}
+
+export interface Assessment {
+  id: number
+  title: string
+  description: string | null
+  instructions: string | null
+  start_at: string
+  end_at: string
+  max_score: number
+  status: AssessmentStatus
+  phase: AssessmentPhase
+  can_enter: boolean
+  created_by: number
+  creator: {
+    id: number
+    username: string
+    real_name: string | null
+    school: string | null
+    student_number: string | null
+    college: string | null
+  } | null
+  files: AssessmentFileOut[]
+  my_submission: AssessmentSubmission | null
+  submission_count: number
+  pending_count: number
+  graded_count: number
+  created_at: string
+  published_at: string | null
+}
+
+export interface AssessmentCreate {
+  title: string
+  description?: string | null
+  instructions?: string | null
+  start_at: string
+  end_at: string
+  max_score: number
+}
+
+export interface TeacherSubmission {
+  submission_id: number
+  student: {
+    id: number
+    username: string
+    real_name: string | null
+    school: string | null
+    student_number: string | null
+    college: string | null
+  }
+  latest_version: number
+  version_count: number
+  submitted_at: string
+  file_count: number
+  is_graded: boolean
+  score: number | null
+}
+
+export interface AssessmentStats {
+  participant_count: number
+  submitted_count: number
+  pending_count: number
+  graded_count: number
+  submission_version_count: number
+  average_score: number | null
+  highest_score: number | null
+  lowest_score: number | null
+}
+
+export interface AssessmentResult {
+  assessment_id: number
+  title: string
+  score: number
+  max_score: number
+  rank: number
+  participant_count: number
+  submission_version: number
+  comment: string | null
+  graded_at: string
+}
+
+export interface SubmissionVersionDetail {
+  id: number
+  version_no: number
+  submitted_at: string
+  files: SubmissionFileOut[]
+  grade: AssessmentGrade | null
+}
+
+export interface SubmissionDetail extends AssessmentSubmission {
+  versions: SubmissionVersionDetail[]
 }

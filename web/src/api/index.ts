@@ -20,6 +20,14 @@ import ElMessage from 'element-plus/es/components/message/index.mjs'
 import type {
   ApplicationOut,
   ApplicationWithApplicant,
+  Assessment,
+  AssessmentCreate,
+  AssessmentFileKind,
+  AssessmentFileOut,
+  AssessmentGrade,
+  AssessmentResult,
+  AssessmentStats,
+  AssessmentSubmission,
   Capability,
   ChatPolicy,
   FundingCategory,
@@ -39,7 +47,9 @@ import type {
   TeamDetail,
   TeamOut,
   TeamProfileOut,
+  TeacherSubmission,
   Token,
+  SubmissionDetail,
   UserOut,
 } from '@/types'
 
@@ -235,6 +245,15 @@ export const messageApi = {
 
 // ---------- 后台 ----------
 export const adminApi = {
+  createTeacher: (data: {
+    username: string
+    email: string
+    password: string
+    real_name: string
+    school: string
+    college?: string
+    phone?: string
+  }) => http.post<UserOut>('/admin/users/teachers', data),
   users: (skip = 0, limit = 20) => http.get<Page<UserOut>>('/admin/users', { params: { skip, limit } }),
   teams: () => http.get<{
     id: number
@@ -302,4 +321,62 @@ export const fundingApi = {
       decision,
       review_note: reviewNote || undefined,
     }),
+}
+
+// ---------- 线上测试与阅卷 ----------
+export const assessmentApi = {
+  list: () => http.get<Assessment[]>('/assessments'),
+  detail: (id: number) => http.get<Assessment>(`/assessments/${id}`),
+  results: () => http.get<AssessmentResult[]>('/assessments/results'),
+  submit: (id: number, files: File[]) => {
+    const form = new FormData()
+    files.forEach((file) => form.append('files', file))
+    return http.post<AssessmentSubmission>(
+      `/assessments/${id}/submissions`,
+      form,
+      { timeout: 180000 },
+    )
+  },
+  downloadMaterial: (fileId: number) =>
+    http.get<Blob>(`/assessments/files/${fileId}/download`, {
+      responseType: 'blob',
+      timeout: 180000,
+    }),
+  downloadSubmissionFile: (fileId: number) =>
+    http.get<Blob>(`/assessments/submission-files/${fileId}/download`, {
+      responseType: 'blob',
+      timeout: 180000,
+    }),
+
+  teacherList: () => http.get<Assessment[]>('/assessments/manage'),
+  create: (data: AssessmentCreate) =>
+    http.post<Assessment>('/assessments', data),
+  update: (id: number, data: Partial<AssessmentCreate>) =>
+    http.patch<Assessment>(`/assessments/${id}`, data),
+  uploadMaterial: (id: number, kind: AssessmentFileKind, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return http.post<AssessmentFileOut>(
+      `/assessments/${id}/files`,
+      form,
+      { params: { kind }, timeout: 180000 },
+    )
+  },
+  deleteMaterial: (id: number, fileId: number) =>
+    http.delete<{ message: string }>(`/assessments/${id}/files/${fileId}`),
+  publish: (id: number) =>
+    http.post<Assessment>(`/assessments/${id}/publish`),
+  close: (id: number) =>
+    http.post<Assessment>(`/assessments/${id}/close`),
+  teacherSubmissions: (id: number) =>
+    http.get<TeacherSubmission[]>(`/assessments/${id}/submissions`),
+  teacherStats: (id: number) =>
+    http.get<AssessmentStats>(`/assessments/${id}/stats`),
+  submissionDetail: (submissionId: number) =>
+    http.get<SubmissionDetail>(`/assessments/submissions/${submissionId}`),
+  grade: (submissionId: number, score: number, comment?: string) =>
+    http.post<AssessmentGrade>(
+      `/assessments/submissions/${submissionId}/grade`,
+      { score, comment: comment || undefined },
+    ),
 }

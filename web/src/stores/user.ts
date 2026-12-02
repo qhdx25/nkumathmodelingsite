@@ -14,6 +14,7 @@ export const useUserStore = defineStore('user', () => {
 
   const isLoggedIn = computed(() => !!token.value)
   const isAdmin = computed(() => user.value?.is_admin === true)
+  const isTeacher = computed(() => user.value?.role === 'teacher')
   const canParticipate = computed(() =>
     ['student', 'leader'].includes(user.value?.role || ''),
   )
@@ -49,6 +50,7 @@ export const useUserStore = defineStore('user', () => {
     loading,
     isLoggedIn,
     isAdmin,
+    isTeacher,
     canParticipate,
     login,
     fetchMe,

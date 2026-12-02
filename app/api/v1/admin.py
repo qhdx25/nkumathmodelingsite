@@ -14,6 +14,7 @@ from fastapi.responses import Response
 from sqlalchemy import func, select
 
 from app.api.deps import DB, Paging, require_admin
+from app.core.security import hash_password
 from app.models.admin_log import AdminLog
 from app.models.application import Application
 from app.models.capability import Capability
@@ -23,7 +24,7 @@ from app.models.recruitment import Recruitment
 from app.models.team import Team, TeamMember
 from app.models.user import User, UserRole, UserStatus
 from app.schemas.common import Page
-from app.schemas.user import UserOut
+from app.schemas.user import TeacherCreate, UserOut
 from app.services.team import team_member_count
 from app.services.team_score import compute_team_score
 
@@ -51,6 +52,52 @@ def list_users(
     total = len(db.scalars(stmt).all())
     users = db.scalars(stmt.offset(paging[0]).limit(paging[1])).all()
     return {"items": users, "total": total, "skip": paging[0], "limit": paging[1]}
+
+
+@router.post(
+    "/users/teachers",
+    response_model=UserOut,
+    status_code=201,
+    summary="创建指导教师账号",
+)
+def create_teacher(
+    payload: TeacherCreate,
+    db: DB,
+    admin=Depends(require_admin),
+) -> User:
+    """创建教师时默认同时开启管理权限，之后仍可单独撤销管理权限。"""
+    username = payload.username.strip()
+    exists = db.scalar(
+        select(User).where(
+            (User.username == username) | (User.email == payload.email)
+        )
+    )
+    if exists:
+        raise HTTPException(status_code=409, detail="用户名或邮箱已被占用")
+    teacher = User(
+        username=username,
+        email=payload.email,
+        hashed_password=hash_password(payload.password),
+        real_name=payload.real_name.strip(),
+        school=payload.school.strip(),
+        college=(payload.college or "").strip() or None,
+        phone=payload.phone,
+        role=UserRole.TEACHER,
+        is_admin=True,
+    )
+    db.add(teacher)
+    db.flush()
+    _log(
+        db,
+        admin.id,
+        "create_teacher",
+        "user",
+        teacher.id,
+        f"username={teacher.username}",
+    )
+    db.commit()
+    db.refresh(teacher)
+    return teacher
 
 
 @router.patch("/users/{user_id}/status", response_model=UserOut, summary="启停账号")
@@ -261,6 +308,7 @@ def export_admin_table(
             {
                 UserRole.STUDENT: "学生",
                 UserRole.LEADER: "队长",
+                UserRole.TEACHER: "指导教师",
             }[user.role],
             "是" if user.is_admin else "否",
             team.name if team else "",

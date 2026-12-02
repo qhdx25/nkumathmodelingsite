@@ -97,6 +97,30 @@ def require_admin(
     return current
 
 
+def require_teacher(
+    current: User = Depends(get_current_active_user),
+) -> User:
+    """线上阅卷资格由教师身份决定，不随管理员权限而改变。"""
+    if current.role != UserRole.TEACHER:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="需要指导教师角色",
+        )
+    return current
+
+
+def require_non_teacher(
+    current: User = Depends(get_current_active_user),
+) -> User:
+    """学生和队长共用线上测试入口；管理员标记不改变该业务身份。"""
+    if current.role == UserRole.TEACHER:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="教师账号不能参加线上测试",
+        )
+    return current
+
+
 def ensure_team_leader(db: Session, team_id: int, current: User) -> None:
     """“队长权限与具体团队关联”：必须在该团队的 team_members 里是 LEADER。
 

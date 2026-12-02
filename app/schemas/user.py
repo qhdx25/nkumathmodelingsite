@@ -57,6 +57,18 @@ class UserCreate(BaseModel):
         return email
 
 
+class TeacherCreate(BaseModel):
+    """管理员创建指导教师时使用；教师账号默认同时获得管理权限。"""
+
+    username: str = Field(min_length=3, max_length=50)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=72)
+    real_name: str = Field(min_length=1, max_length=50)
+    school: str = Field(default="南开大学", min_length=1, max_length=100)
+    college: str | None = Field(default=None, max_length=100)
+    phone: str | None = Field(default=None, max_length=30)
+
+
 class UserOut(BaseModel):
     """用户出参：白名单里没有 hashed_password，密码永远不会被序列化出去。"""
 

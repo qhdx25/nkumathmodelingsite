@@ -18,7 +18,11 @@ const store = useUserStore()
 const activeMenu = computed(() => route.path)
 const pageTitle = computed(() => (route.meta.title as string) || '资金工作台')
 const roleLabel = computed(() => {
-  const role = store.user?.role === 'leader' ? '队长' : '成员'
+  const role = store.user?.role === 'teacher'
+    ? '指导教师'
+    : store.user?.role === 'leader'
+      ? '队长'
+      : '学生'
   return store.isAdmin ? `${role} · 管理员` : role
 })
 

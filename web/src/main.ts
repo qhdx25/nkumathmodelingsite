@@ -11,6 +11,7 @@ import ElContainer, {
   ElMain,
 } from 'element-plus/es/components/container/index.mjs'
 import ElDialog from 'element-plus/es/components/dialog/index.mjs'
+import ElDatePicker from 'element-plus/es/components/date-picker/index.mjs'
 import ElDrawer from 'element-plus/es/components/drawer/index.mjs'
 import ElEmpty from 'element-plus/es/components/empty/index.mjs'
 import ElForm, { ElFormItem } from 'element-plus/es/components/form/index.mjs'
@@ -32,6 +33,7 @@ import ElTag from 'element-plus/es/components/tag/index.mjs'
 import ElTimeline, {
   ElTimelineItem,
 } from 'element-plus/es/components/timeline/index.mjs'
+import ElUpload from 'element-plus/es/components/upload/index.mjs'
 import 'element-plus/dist/index.css'
 import './styles.css'
 
@@ -47,11 +49,11 @@ app.use(router)
 // 只注册项目实际使用的组件，避免把 Element Plus 全量 JS 打进主包。
 const elementComponents = [
   ElAside, ElAvatar, ElBadge, ElButton, ElCard, ElConfigProvider, ElContainer,
-  ElDialog, ElDrawer, ElEmpty, ElForm, ElFormItem, ElHeader, ElIcon,
+  ElDatePicker, ElDialog, ElDrawer, ElEmpty, ElForm, ElFormItem, ElHeader, ElIcon,
   ElInput, ElInputNumber, ElLoading, ElMain, ElMenu, ElMenuItem, ElOption,
   ElPagination, ElProgress, ElRadioButton, ElRadioGroup, ElRate, ElSelect,
   ElTabPane, ElTable, ElTableColumn, ElTabs, ElTag, ElTimeline,
-  ElTimelineItem,
+  ElTimelineItem, ElUpload,
 ]
 for (const component of elementComponents) {
   app.use(component)
