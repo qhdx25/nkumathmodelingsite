@@ -1,4 +1,5 @@
 <script setup>
+import { imgUrl } from '../assets/resolver'
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { campuses, footerLinks, nav, subNav } from '../data/site'
@@ -11,7 +12,8 @@ const isEn = () => props.lang === 'en'
 
 // 竞赛页：左侧紫栏（书脊）一直通到页脚底部，落款文字也跟到最底部
 const route = useRoute()
-const showSpine = computed(() => route.path === '/competition')
+const SPINE_PAGES = ['/competition', '/notice', '/news']
+const showSpine = computed(() => SPINE_PAGES.includes(route.path))
 
 const enCampuses = [
   { name: 'Balitai Campus', address: '94 Weijin Road, Nankai District, Tianjin', postcode: '300071' },
@@ -23,6 +25,7 @@ const enCampuses = [
 <template>
   <footer class="site-footer" :class="{ 'has-spine': showSpine }">
     <div v-if="showSpine" class="spine-foot" aria-hidden="true">
+      <img class="spine-emblem" :src="imgUrl('/img/nku-mark.png')" alt="" />
       <span>数学科学学院 · 学生社团</span>
       <span>站内信息以官方通知为准</span>
     </div>

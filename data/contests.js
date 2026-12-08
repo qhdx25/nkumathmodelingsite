@@ -22,6 +22,11 @@ export const contests = [
     officialUrl: 'https://www.contest.comap.com/undergraduate/contests/mcm/instructions.html',
     registerUrl: 'https://www.contest.comap.com/undergraduate/contests/mcm/register.php',
     siteName: 'COMAP 官网',
+    signup: {
+      qr: '/img/news/mcm-2026.jpg',
+      title: '校内统一报名',
+      note: '协会统一组织报名。先进群，报名细则、校内截止时间与组队通知都在群内发布；不限基础、不限专业。二维码有效期至 2027-11-16。',
+    },
   },
   {
     id: 'cumcm-2027',
@@ -109,13 +114,14 @@ export const results = [
     note: '需补充：获奖队伍名单（校名 / 队名 / 队员 / 指导教师）',
   },
   {
-    event: '2026 年全国大学生数学建模竞赛',
-    time: '2026 年 9 月',
-    summary: '—',
-    detail: '—',
-    status: 'pending',
-    statusText: '待公示',
-    note: '需补充：南开获奖队伍清单与赛区 / 全国奖等级',
+    event: '2026 年全国大学生数学建模竞赛（天津赛区）',
+    time: '2026 年 11 月',
+    summary: '南开 52 支队伍获奖',
+    detail: '一等 19 项 · 二等 33 项',
+    status: 'partial',
+    statusText: '赛区名单已出',
+    note: '天津赛区 1623 人获奖，名单为初稿',
+    to: '/notice/tj-2026-award',
   },
   {
     event: '2026 年南开大学数学建模竞赛（校赛）',

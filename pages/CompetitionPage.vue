@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { imgUrl } from '../assets/resolver'
 import ContestCard from '../components/ContestCard.vue'
 import PlaceholderBlock from '../components/PlaceholderBlock.vue'
 import { calendar, contests, dataNote, points, results } from '../data/contests'
@@ -102,6 +103,10 @@ const activeSection = ref('calendar')
 
 // 页头总高（信息条 + 主导航）；锚点滚动与吸顶偏移都以此为准
 const HEAD_OFFSET = 152
+
+// 校内报名弹层：点卡片或「报名入口」都进这里，二选一（群二维码 / 官网）
+const signup = ref(null)
+const openSignup = (c) => { signup.value = c }
 
 function jumpTo(id) {
   const el = document.getElementById(id)
@@ -229,7 +234,6 @@ onBeforeUnmount(() => {
             <span class="csn-brand-cn">南开大学<br />数学建模协会</span>
             <span class="csn-brand-en">Nankai MCM Association</span>
           </RouterLink>
-          <p class="csn-title">本页</p>
           <ul class="csn-list">
             <li v-for="s in sections" :key="s.id">
               <button
@@ -244,6 +248,7 @@ onBeforeUnmount(() => {
               </button>
             </li>
           </ul>
+          <img class="csn-emblem" :src="imgUrl('/img/nku-mark.png')" alt="" aria-hidden="true" />
         </div>
         <span class="csn-progress" aria-hidden="true"></span>
       </nav>
@@ -301,6 +306,7 @@ onBeforeUnmount(() => {
         <div class="section-head">
           <h2>竞赛信息发布</h2>
           <span class="head-note">更新于 2026.11</span>
+
         </div>
 
         <div
@@ -321,7 +327,7 @@ onBeforeUnmount(() => {
               class="car-cell"
               :class="cellClass(i)"
             >
-              <ContestCard :contest="item" />
+              <ContestCard :contest="item" @signup="openSignup" />
             </div>
           </div>
           <div class="carousel-nav">
@@ -385,6 +391,7 @@ onBeforeUnmount(() => {
                 <td class="cell-strong">
                   {{ item.event }}
                   <span class="cell-note">{{ item.note }}</span>
+                  <RouterLink v-if="item.to" class="cell-link" :to="item.to">查看名单 →</RouterLink>
                 </td>
                 <td data-label="时间">{{ item.time }}</td>
                 <td data-label="结果">{{ item.summary }}</td>
@@ -412,12 +419,14 @@ onBeforeUnmount(() => {
           </table>
 
           <RouterLink class="notice-callout" to="/notice/cumcm-2026-award-draft">
-            <span class="nc-tag">公示中</span>
             <span class="nc-main">
               <strong>2026 高教社杯国赛获奖名单（初稿）</strong>
               <span>45 页 · 公示期 2026-11-08 — 11-14 · 可站内逐页阅读或跳官方原文</span>
             </span>
-            <span class="nc-go" aria-hidden="true">›</span>
+            <span class="nc-side">
+              <span class="nc-tag">公示中</span>
+              <span class="nc-go" aria-hidden="true">›</span>
+            </span>
           </RouterLink>
         </div>
 
@@ -463,6 +472,29 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </section>
+      </div>
+    </div>
+
+    <div v-if="signup" class="signup-modal" @click.self="signup = null">
+      <div class="signup-dialog" role="dialog" aria-modal="true" :aria-label="signup.name + ' 报名方式'">
+        <button type="button" class="signup-close" aria-label="关闭" @click="signup = null">×</button>
+        <p class="signup-kicker">{{ signup.abbr }} · 报名中</p>
+        <h3 class="signup-title">{{ signup.name }}</h3>
+        <div class="signup-grid">
+          <figure class="signup-figure">
+            <img :src="imgUrl(signup.signup.qr)" :alt="signup.name + ' 校内报名群二维码'" />
+            <figcaption>校内统一报名群</figcaption>
+          </figure>
+          <div class="signup-info">
+            <p class="signup-strong">推荐：校内统一报名</p>
+            <p class="signup-text">{{ signup.signup.note }}</p>
+            <div class="signup-actions">
+              <a v-if="signup.registerUrl" class="btn btn-sm btn-solid" :href="signup.registerUrl" target="_blank" rel="noreferrer">去官网自行报名 ↗</a>
+              <a v-if="signup.officialUrl" class="btn btn-sm btn-more" :href="signup.officialUrl" target="_blank" rel="noreferrer">赛事规则 ↗</a>
+            </div>
+            <p class="signup-note">报名截止 {{ signup.registerBy }} · 比赛时间 {{ signup.window }}</p>
+          </div>
+        </div>
       </div>
     </div>
   </main>
