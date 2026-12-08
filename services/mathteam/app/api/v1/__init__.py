@@ -6,6 +6,8 @@ main.py 只需 include 这一个 router：
 """
 from fastapi import APIRouter
 
+from app.funding.router import router as funding_router
+from app.assessments.router import router as assessment_router
 from app.api.v1 import (
     admin,
     applications,
@@ -28,3 +30,5 @@ router.include_router(applications.router)
 router.include_router(recommendations.router)
 router.include_router(messages.router)
 router.include_router(admin.router)
+router.include_router(funding_router)
+router.include_router(assessment_router)

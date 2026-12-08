@@ -61,6 +61,24 @@ class Settings(BaseSettings):
         le=50 * 1024 * 1024,
     )
 
+    # ---- 线上测试 ----
+    ASSESSMENT_UPLOAD_DIR: str = "uploads/assessments"
+    ASSESSMENT_MATERIAL_MAX_BYTES: int = Field(
+        default=100 * 1024 * 1024,
+        ge=1024 * 1024,
+        le=1024 * 1024 * 1024,
+    )
+    ASSESSMENT_SUBMISSION_MAX_BYTES: int = Field(
+        default=50 * 1024 * 1024,
+        ge=1024 * 1024,
+        le=200 * 1024 * 1024,
+    )
+    ASSESSMENT_SUBMISSION_MAX_FILES: int = Field(
+        default=10,
+        ge=1,
+        le=50,
+    )
+
     # SettingsConfigDict 是 pydantic-settings v2 的写法
     model_config = SettingsConfigDict(
         env_file=".env",

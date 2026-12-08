@@ -13,6 +13,21 @@ from app.models.recommendation import Recommendation
 from app.models.recruitment import Recruitment, RecruitmentStatus
 from app.models.team import Team, TeamMember, TeamRole, TeamStatus
 from app.models.user import User, UserRole, UserStatus
+from app.assessments.models import (
+    Assessment,
+    AssessmentFile,
+    AssessmentFileKind,
+    AssessmentGrade,
+    AssessmentStatus,
+    Submission,
+    SubmissionFile,
+    SubmissionVersion,
+)
+from app.funding.models import (
+    FundingApprovalEvent,
+    FundingRequest,
+    FundingStatus,
+)
 
 __all__ = [
     "AdminLog",
@@ -34,4 +49,15 @@ __all__ = [
     "User",
     "UserRole",
     "UserStatus",
+    "Assessment",
+    "AssessmentFile",
+    "AssessmentFileKind",
+    "AssessmentGrade",
+    "AssessmentStatus",
+    "Submission",
+    "SubmissionFile",
+    "SubmissionVersion",
+    "FundingApprovalEvent",
+    "FundingRequest",
+    "FundingStatus",
 ]
