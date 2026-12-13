@@ -24,7 +24,8 @@ from app.assessments.models import (
 from app.assessments.schemas import AssessmentCreate, AssessmentUpdate
 from app.core.config import settings
 from app.core.exceptions import BusinessError
-from app.models.user import User, UserRole
+from app.models.user import User
+from app.access.service import has_permission
 from app.services.chat import normalize_attachment_mime
 from app.services.storage import LocalAttachmentStorage, safe_filename
 
@@ -63,11 +64,21 @@ def serialize_datetime(value: datetime | None) -> datetime | None:
     return value.astimezone(timezone.utc)
 
 
-def ensure_teacher_can_manage(current: User, assessment: Assessment) -> None:
-    if current.role != UserRole.TEACHER:
-        raise BusinessError("需要指导教师角色", code=40301, http_status=403)
-    if assessment.created_by != current.id and not current.is_admin:
-        raise BusinessError("只能管理自己发布的测试", code=40302, http_status=403)
+def ensure_teacher_can_manage(
+    db: Session,
+    current: User,
+    assessment: Assessment,
+    *,
+    allow_grading: bool = False,
+) -> None:
+    """Enforce ownership first and dynamic system/grading overrides second."""
+    if assessment.created_by == current.id:
+        return
+    if has_permission(db, current, "permissions.manage"):
+        return
+    if allow_grading and has_permission(db, current, "assessments.grade"):
+        return
+    raise BusinessError("只能管理自己发布的测试", code=40302, http_status=403)
 
 
 def get_assessment(db: Session, assessment_id: int) -> Assessment:
@@ -78,10 +89,19 @@ def get_assessment(db: Session, assessment_id: int) -> Assessment:
 
 
 def get_manageable_assessment(
-    db: Session, assessment_id: int, current: User
+    db: Session,
+    assessment_id: int,
+    current: User,
+    *,
+    allow_grading: bool = False,
 ) -> Assessment:
     assessment = get_assessment(db, assessment_id)
-    ensure_teacher_can_manage(current, assessment)
+    ensure_teacher_can_manage(
+        db,
+        current,
+        assessment,
+        allow_grading=allow_grading,
+    )
     return assessment
 
 
@@ -286,7 +306,11 @@ def serialize_assessment(
         "pending_count": 0,
         "graded_count": 0,
     }
-    if current.role != UserRole.TEACHER:
+    is_manager = (
+        has_permission(db, current, "assessments.create")
+        or has_permission(db, current, "assessments.grade")
+    )
+    if not is_manager:
         submission = _submission_for_user(db, assessment.id, current.id)
         if submission is not None:
             payload["my_submission"] = serialize_submission(db, submission)
@@ -295,16 +319,39 @@ def serialize_assessment(
     return payload
 
 
-def list_participant_assessments(db: Session, current: User) -> list[dict]:
+def list_participant_assessments(
+    db: Session,
+    current: User,
+    *,
+    keyword: str | None = None,
+    phase: str | None = None,
+) -> list[dict]:
+    statement = select(Assessment).where(
+        Assessment.status != AssessmentStatus.DRAFT
+    )
+    if keyword:
+        pattern = f"%{keyword.strip()}%"
+        statement = statement.where(
+            Assessment.title.ilike(pattern)
+            | Assessment.description.ilike(pattern)
+        )
     assessments = db.scalars(
-        select(Assessment)
-        .where(Assessment.status != AssessmentStatus.DRAFT)
-        .order_by(Assessment.start_at.desc(), Assessment.id.desc())
+        statement.order_by(Assessment.start_at.desc(), Assessment.id.desc())
     ).all()
-    return [
+    payload = [
         serialize_assessment(db, assessment, current)
         for assessment in assessments
     ]
+    if phase in {"draft", "upcoming", "open", "ended", "closed"}:
+        payload = [item for item in payload if item["phase"] == phase]
+    priority = {"open": 0, "upcoming": 1, "ended": 2, "closed": 3, "draft": 4}
+    return sorted(
+        payload,
+        key=lambda item: (
+            priority.get(str(item["phase"]), 9),
+            -item["start_at"].timestamp(),
+        ),
+    )
 
 
 def get_participant_assessment(
@@ -316,12 +363,29 @@ def get_participant_assessment(
     return serialize_assessment(db, assessment, current)
 
 
-def list_teacher_assessments(db: Session, current: User) -> list[dict]:
+def list_teacher_assessments(
+    db: Session,
+    current: User,
+    *,
+    keyword: str | None = None,
+    status: AssessmentStatus | None = None,
+) -> list[dict]:
     stmt = select(Assessment).order_by(
         Assessment.created_at.desc(), Assessment.id.desc()
     )
-    if not current.is_admin:
+    can_grade = has_permission(db, current, "assessments.grade")
+    if not can_grade and not has_permission(
+        db, current, "permissions.manage"
+    ):
         stmt = stmt.where(Assessment.created_by == current.id)
+    if keyword:
+        pattern = f"%{keyword.strip()}%"
+        stmt = stmt.where(
+            Assessment.title.ilike(pattern)
+            | Assessment.description.ilike(pattern)
+        )
+    if status is not None:
+        stmt = stmt.where(Assessment.status == status)
     return [
         serialize_assessment(db, assessment, current)
         for assessment in db.scalars(stmt).all()
@@ -567,7 +631,9 @@ def get_my_submission(
 def list_teacher_submissions(
     db: Session, current: User, assessment_id: int
 ) -> list[dict]:
-    assessment = get_manageable_assessment(db, assessment_id, current)
+    assessment = get_manageable_assessment(
+        db, assessment_id, current, allow_grading=True
+    )
     submissions = db.scalars(
         select(Submission)
         .where(Submission.assessment_id == assessment.id)
@@ -609,7 +675,7 @@ def get_submission_detail(
     if submission is None:
         raise BusinessError("提交记录不存在", code=40403, http_status=404)
     assessment = get_manageable_assessment(
-        db, submission.assessment_id, current
+        db, submission.assessment_id, current, allow_grading=True
     )
     versions = db.scalars(
         select(SubmissionVersion)
@@ -647,7 +713,7 @@ def grade_submission(
     if submission is None:
         raise BusinessError("提交记录不存在", code=40403, http_status=404)
     assessment = get_manageable_assessment(
-        db, submission.assessment_id, current
+        db, submission.assessment_id, current, allow_grading=True
     )
     if score < 0 or score > assessment.max_score:
         raise BusinessError(
@@ -693,7 +759,9 @@ def grade_submission(
 def assessment_stats(
     db: Session, current: User, assessment_id: int
 ) -> dict:
-    assessment = get_manageable_assessment(db, assessment_id, current)
+    assessment = get_manageable_assessment(
+        db, assessment_id, current, allow_grading=True
+    )
     submissions = list(
         db.scalars(
             select(Submission).where(Submission.assessment_id == assessment.id)

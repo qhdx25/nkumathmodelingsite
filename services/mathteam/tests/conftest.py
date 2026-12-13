@@ -13,6 +13,9 @@ os.environ["RESUME_UPLOAD_DIR"] = tempfile.mkdtemp(prefix="mathteam-resume-test-
 os.environ["ASSESSMENT_UPLOAD_DIR"] = tempfile.mkdtemp(
     prefix="mathteam-assessment-test-"
 )
+os.environ["DOCUMENT_UPLOAD_DIR"] = tempfile.mkdtemp(
+    prefix="mathteam-document-test-"
+)
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

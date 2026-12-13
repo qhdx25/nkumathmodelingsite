@@ -8,6 +8,8 @@ from app.assessments.models import Assessment, AssessmentStatus
 from app.funding.models import FundingRequest, FundingStatus
 from app.models.recruitment import Recruitment, RecruitmentStatus
 from app.models.team import Team
+from app.projects.models import Project, ProjectStatus
+from app.documents.models import Document
 
 router = APIRouter(prefix="/workspace", tags=["工作台"])
 
@@ -46,6 +48,22 @@ def modules(current: CurrentUser, db: DB) -> list[dict]:
                     else True
                 ),
             )
+        )
+        or 0
+    )
+    approved_projects = int(
+        db.scalar(
+            select(func.count())
+            .select_from(Project)
+            .where(Project.status == ProjectStatus.APPROVED)
+        )
+        or 0
+    )
+    document_count = int(
+        db.scalar(
+            select(func.count())
+            .select_from(Document)
+            .where(Document.archived.is_(False))
         )
         or 0
     )
@@ -90,6 +108,32 @@ def modules(current: CurrentUser, db: DB) -> list[dict]:
             "metric_value": pending_funding,
             "secondary_label": "审批权限",
             "secondary_value": 1 if "funding.approve" in granted else 0,
+        },
+        {
+            "key": "projects",
+            "name": "项目申报",
+            "description": "申报协会项目、维护成员与预算、跟踪实时进展和审批状态。",
+            "path": (
+                "/projects?scope=review"
+                if "projects.approve" in granted
+                else "/projects"
+            ),
+            "permissions": ["projects.view"],
+            "metric_label": "进行中项目",
+            "metric_value": approved_projects,
+            "secondary_label": "审批权限",
+            "secondary_value": 1 if "projects.approve" in granted else 0,
+        },
+        {
+            "key": "documents",
+            "name": "文档系统",
+            "description": "将会议、项目和业务文档统一转换为 Markdown 后检索与下载。",
+            "path": "/documents",
+            "permissions": ["documents.view"],
+            "metric_label": "在库文档",
+            "metric_value": document_count,
+            "secondary_label": "可上传",
+            "secondary_value": 1 if "documents.create" in granted else 0,
         },
     ]
     return [

@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import ElMessage from 'element-plus/es/components/message/index.mjs'
 import {
   EditPen,
+  FolderOpened,
+  Notebook,
   Refresh,
   Search,
   UserFilled,
@@ -64,6 +66,30 @@ const fallbackModules: WorkspaceModule[] = [
     secondary_label: '模块状态',
     secondary_value: 0,
   },
+  {
+    key: 'projects',
+    name: '项目申报',
+    description: '申报协会项目、维护成员与预算、跟踪实时进展和审批状态。',
+    path: '/projects',
+    permissions: ['projects.view'],
+    accessible: false,
+    metric_label: '进行中项目',
+    metric_value: 0,
+    secondary_label: '模块状态',
+    secondary_value: 0,
+  },
+  {
+    key: 'documents',
+    name: '文档系统',
+    description: '将会议、项目和业务文档统一转换为 Markdown 后检索与下载。',
+    path: '/documents',
+    permissions: ['documents.view'],
+    accessible: false,
+    metric_label: '在库文档',
+    metric_value: 0,
+    secondary_label: '模块状态',
+    secondary_value: 0,
+  },
 ]
 
 const visibleModules = computed(() =>
@@ -73,6 +99,8 @@ const moduleIcons = {
   teams: UserFilled,
   assessments: EditPen,
   funding: Wallet,
+  projects: FolderOpened,
+  documents: Notebook,
 }
 
 async function loadModules() {
@@ -323,7 +351,7 @@ onMounted(() => {
 }
 .module-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 16px;
   margin-bottom: 42px;
 }

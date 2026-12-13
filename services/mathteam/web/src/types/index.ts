@@ -554,3 +554,112 @@ export interface SubmissionVersionDetail {
 export interface SubmissionDetail extends AssessmentSubmission {
   versions: SubmissionVersionDetail[]
 }
+
+// ---------- 项目申报与文档 ----------
+export type ProjectStatus =
+  | 'draft'
+  | 'pending'
+  | 'approved'
+  | 'rejected'
+  | 'archived'
+
+export interface ProjectPerson {
+  id: number
+  username: string
+  real_name: string | null
+  school: string | null
+  college: string | null
+}
+
+export interface ProjectMember {
+  user: ProjectPerson
+  role: string
+  joined_at: string
+}
+
+export interface ProjectProgress {
+  id: number
+  title: string
+  content: string
+  progress_percent: number
+  author: ProjectPerson
+  created_at: string
+}
+
+export interface ProjectTimeline {
+  id: number
+  action: string
+  operator: ProjectPerson
+  note: string | null
+  created_at: string
+}
+
+export interface ProjectSummary {
+  id: number
+  title: string
+  project_type: string
+  summary: string
+  status: ProjectStatus
+  owner: ProjectPerson
+  start_date: string
+  end_date: string
+  estimated_budget: number
+  actual_budget: number | null
+  members: ProjectMember[]
+  latest_progress: ProjectProgress | null
+  document_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface ProjectDetail extends ProjectSummary {
+  description: string
+  review_note: string | null
+  reviewer: ProjectPerson | null
+  submitted_at: string | null
+  reviewed_at: string | null
+  progress: ProjectProgress[]
+  timeline: ProjectTimeline[]
+}
+
+export interface ProjectMemberInput {
+  user_id: number
+  role: string
+}
+
+export interface ProjectCreate {
+  title: string
+  project_type: string
+  summary: string
+  description: string
+  start_date: string
+  end_date: string
+  estimated_budget: number
+  members: ProjectMemberInput[]
+}
+
+export type DocumentCategory =
+  | 'meeting_minutes'
+  | 'project_application'
+  | 'project_progress'
+  | 'report'
+  | 'policy'
+  | 'other'
+
+export interface DocumentOut {
+  id: number
+  title: string
+  category: DocumentCategory
+  source_type: 'meeting' | 'project' | 'general'
+  project_id: number | null
+  project_title: string | null
+  owner: ProjectPerson
+  original_name: string | null
+  tags: string[]
+  size: number
+  excerpt: string
+  markdown: string | null
+  download_url: string
+  created_at: string
+  updated_at: string
+}

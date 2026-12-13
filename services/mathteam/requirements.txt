@@ -22,6 +22,9 @@ bcrypt==4.0.1                   # 锁定兼容版本，避免与 passlib 1.7.4 �
 # --- 数据校验与算法（第 01、05、09 章）---
 email-validator>=2.0            # Pydantic EmailStr 的底层校验库
 numpy>=1.26
+# 项目与文档：PDF / Word 转换为 Markdown
+pypdf>=4.0
+python-docx>=1.1
 
 # --- 测试（第 11 章）---
 pytest>=8.0

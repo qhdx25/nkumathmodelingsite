@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Bell, DataAnalysis, Document, EditPen, House, Message,
-  Key, Monitor, Reading, Search, Setting, SwitchButton, User, UserFilled, Wallet,
+  FolderOpened, Key, Monitor, Notebook, Reading, Search, Setting,
+  SwitchButton, User, UserFilled, Wallet,
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { messageApi } from '@/api'
@@ -76,6 +77,12 @@ async function logout() {
           index="/assessments"
         >
           <el-icon><EditPen /></el-icon><template #title>线上测试</template>
+        </el-menu-item>
+        <el-menu-item v-if="store.isLoggedIn && store.can('projects.view')" index="/projects">
+          <el-icon><FolderOpened /></el-icon><template #title>项目申报</template>
+        </el-menu-item>
+        <el-menu-item v-if="store.isLoggedIn && store.can('documents.view')" index="/documents">
+          <el-icon><Notebook /></el-icon><template #title>文档系统</template>
         </el-menu-item>
         <el-menu-item
           v-if="store.isLoggedIn && store.can('assessments.create')"

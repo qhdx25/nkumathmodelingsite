@@ -19,6 +19,8 @@ const formDialog = ref(false)
 const materialDialog = ref(false)
 const editingId = ref<number | null>(null)
 const selected = ref<Assessment | null>(null)
+const keyword = ref('')
+const statusFilter = ref('')
 const paperUpload = ref<UploadUserFile[]>([])
 const bundleUpload = ref<UploadUserFile[]>([])
 
@@ -41,7 +43,10 @@ function phaseType(phase: string): 'success' | 'warning' | 'info' | 'danger' {
 async function load() {
   loading.value = true
   try {
-    assessments.value = await assessmentApi.teacherList()
+    assessments.value = await assessmentApi.teacherList({
+      keyword: keyword.value || undefined,
+      status: statusFilter.value || undefined,
+    })
     if (selected.value) syncSelected()
   } finally {
     loading.value = false
@@ -213,6 +218,28 @@ onMounted(load)
     </div>
 
     <el-card>
+      <div class="teacher-toolbar">
+        <el-input
+          v-model="keyword"
+          clearable
+          placeholder="搜索测试名称或说明"
+          style="width: 260px"
+          @keyup.enter="load"
+          @clear="load"
+        />
+        <el-select
+          v-model="statusFilter"
+          clearable
+          placeholder="发布状态"
+          style="width: 150px"
+          @change="load"
+        >
+          <el-option label="草稿" value="draft" />
+          <el-option label="已发布" value="published" />
+          <el-option label="已关闭" value="closed" />
+        </el-select>
+        <el-button @click="load">查询</el-button>
+      </div>
       <el-table :data="assessments" row-key="id">
         <el-table-column prop="id" label="ID" width="64" />
         <el-table-column label="测试" min-width="230">
@@ -452,6 +479,16 @@ onMounted(load)
 
 <style scoped>
 .teacher-assessments { max-width: 1420px; }
+.teacher-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--mt-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .42);
+}
 .test-title { display: block; color: var(--mt-primary); }
 .danger { color: #b42318; font-weight: 700; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 2px; }

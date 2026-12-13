@@ -15,6 +15,7 @@ from app.assessments.models import (
     Assessment,
     AssessmentFile,
     AssessmentFileKind,
+    AssessmentStatus,
     Submission,
     SubmissionFile,
     SubmissionVersion,
@@ -32,7 +33,8 @@ from app.assessments.schemas import (
     SubmissionOut,
     TeacherSubmissionOut,
 )
-from app.models.user import User, UserRole
+from app.models.user import User
+from app.access.service import has_permission
 
 router = APIRouter(prefix="/assessments", tags=["线上测试"])
 TeacherUser = Annotated[User, Depends(require_permission("assessments.grade"))]
@@ -80,8 +82,14 @@ async def download_assessment_file(
     if file is None:
         raise HTTPException(status_code=404, detail="测试文件不存在")
     assessment = service.get_assessment(db, file.assessment_id)
-    if current.role == UserRole.TEACHER:
-        service.ensure_teacher_can_manage(current, assessment)
+    can_manage = (
+        has_permission(db, current, "assessments.grade")
+        or has_permission(db, current, "assessments.create")
+    )
+    if can_manage:
+        service.ensure_teacher_can_manage(
+            db, current, assessment, allow_grading=True
+        )
     else:
         service.get_participant_assessment(db, assessment.id, current)
         if not service.is_open(assessment):
@@ -111,9 +119,15 @@ async def download_submission_file(
     submission = db.get(Submission, version.submission_id) if version else None
     if submission is None:
         raise HTTPException(status_code=404, detail="提交记录不存在")
-    if current.role == UserRole.TEACHER:
+    can_manage = (
+        has_permission(db, current, "assessments.grade")
+        or has_permission(db, current, "assessments.create")
+    )
+    if can_manage:
         assessment = service.get_assessment(db, submission.assessment_id)
-        service.ensure_teacher_can_manage(current, assessment)
+        service.ensure_teacher_can_manage(
+            db, current, assessment, allow_grading=True
+        )
     elif submission.user_id != current.id:
         raise HTTPException(status_code=403, detail="无权下载该作答文件")
     if not await service.assessment_storage.exists(file.storage_key):
@@ -140,8 +154,20 @@ def my_results(current: ParticipantUser, db: DB) -> list[dict]:
     response_model=list[AssessmentOut],
     summary="教师查看自己的测试",
 )
-def teacher_assessments(current: ManagerUser, db: DB) -> list[dict]:
-    return service.list_teacher_assessments(db, current)
+def teacher_assessments(
+    current: ManagerUser,
+    db: DB,
+    keyword: Annotated[str | None, Query(max_length=160)] = None,
+    assessment_status: Annotated[
+        AssessmentStatus | None, Query(alias="status")
+    ] = None,
+) -> list[dict]:
+    return service.list_teacher_assessments(
+        db,
+        current,
+        keyword=keyword,
+        status=assessment_status,
+    )
 
 
 @router.get(
@@ -181,9 +207,17 @@ def grade_submission(
     summary="非教师查看线上测试列表",
 )
 def participant_assessments(
-    current: ParticipantUser, db: DB
+    current: ParticipantUser,
+    db: DB,
+    keyword: Annotated[str | None, Query(max_length=160)] = None,
+    phase: Annotated[
+        str | None,
+        Query(pattern="^(draft|upcoming|open|ended|closed)$"),
+    ] = None,
 ) -> list[dict]:
-    return service.list_participant_assessments(db, current)
+    return service.list_participant_assessments(
+        db, current, keyword=keyword, phase=phase
+    )
 
 
 @router.post(
@@ -206,9 +240,13 @@ def create_assessment(
 def assessment_detail(
     assessment_id: int, current: CurrentUser, db: DB
 ) -> dict:
-    if current.role == UserRole.TEACHER:
+    is_manager = (
+        has_permission(db, current, "assessments.create")
+        or has_permission(db, current, "assessments.grade")
+    )
+    if is_manager:
         assessment = service.get_manageable_assessment(
-            db, assessment_id, current
+            db, assessment_id, current, allow_grading=True
         )
         return service.serialize_assessment(db, assessment, current)
     return service.get_participant_assessment(db, assessment_id, current)

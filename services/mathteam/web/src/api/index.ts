@@ -31,6 +31,8 @@ import type {
   AssessmentSubmission,
   Capability,
   ChatPolicy,
+  DocumentCategory,
+  DocumentOut,
   FundingCategory,
   FundingRequestDetail,
   FundingStats,
@@ -41,6 +43,10 @@ import type {
   PermissionMatrix,
   ProfileOut,
   ProfileUpdate,
+  ProjectCreate,
+  ProjectDetail,
+  ProjectProgress,
+  ProjectSummary,
   RecommendationItem,
   RecommendationOut,
   RecruitmentOut,
@@ -352,7 +358,8 @@ export const fundingApi = {
 
 // ---------- 线上测试与阅卷 ----------
 export const assessmentApi = {
-  list: () => http.get<Assessment[]>('/assessments'),
+  list: (params: { keyword?: string; phase?: string } = {}) =>
+    http.get<Assessment[]>('/assessments', { params }),
   detail: (id: number) => http.get<Assessment>(`/assessments/${id}`),
   results: () => http.get<AssessmentResult[]>('/assessments/results'),
   submit: (id: number, files: File[]) => {
@@ -375,7 +382,8 @@ export const assessmentApi = {
       timeout: 180000,
     }),
 
-  teacherList: () => http.get<Assessment[]>('/assessments/manage'),
+  teacherList: (params: { keyword?: string; status?: string } = {}) =>
+    http.get<Assessment[]>('/assessments/manage', { params }),
   create: (data: AssessmentCreate) =>
     http.post<Assessment>('/assessments', data),
   update: (id: number, data: Partial<AssessmentCreate>) =>
@@ -406,4 +414,115 @@ export const assessmentApi = {
       `/assessments/submissions/${submissionId}/grade`,
       { score, comment: comment || undefined },
     ),
+}
+
+// ---------- 项目申报 ----------
+export const projectApi = {
+  list: (params: {
+    scope?: 'home' | 'my' | 'review' | 'all'
+    keyword?: string
+    project_type?: string
+    skip?: number
+    limit?: number
+  } = {}) =>
+    http.get<Page<ProjectSummary>>('/projects', {
+      params: {
+        scope: params.scope || 'home',
+        skip: params.skip ?? 0,
+        limit: params.limit ?? 50,
+        ...(params.keyword ? { keyword: params.keyword } : {}),
+        ...(params.project_type ? { project_type: params.project_type } : {}),
+      },
+    }),
+  detail: (id: number) => http.get<ProjectDetail>(`/projects/${id}`),
+  create: (data: ProjectCreate) => http.post<ProjectDetail>('/projects', data),
+  update: (id: number, data: Partial<ProjectCreate>) =>
+    http.patch<ProjectDetail>(`/projects/${id}`, data),
+  submit: (id: number) => http.post<ProjectDetail>(`/projects/${id}/submit`),
+  review: (
+    id: number,
+    decision: 'approve' | 'reject',
+    reviewNote?: string,
+  ) =>
+    http.post<ProjectDetail>(`/projects/${id}/review`, {
+      decision,
+      review_note: reviewNote || undefined,
+    }),
+  addProgress: (
+    id: number,
+    data: { title: string; content: string; progress_percent: number },
+  ) => http.post<ProjectProgress>(`/projects/${id}/progress`, data),
+  uploadDocument: (
+    id: number,
+    file: File,
+    options: { title?: string; category?: DocumentCategory; tags?: string } = {},
+  ) => {
+    const form = new FormData()
+    form.append('file', file)
+    if (options.title) form.append('title', options.title)
+    form.append('category', options.category || 'project_application')
+    if (options.tags) form.append('tags', options.tags)
+    return http.post<DocumentOut>(`/projects/${id}/documents`, form, {
+      timeout: 180000,
+    })
+  },
+}
+
+// ---------- Markdown 文档系统 ----------
+export const documentApi = {
+  search: (params: {
+    keyword?: string
+    category?: DocumentCategory | ''
+    project_id?: number | null
+    tag?: string
+    skip?: number
+    limit?: number
+  } = {}) =>
+    http.get<Page<DocumentOut>>('/documents', {
+      params: {
+        skip: params.skip ?? 0,
+        limit: params.limit ?? 50,
+        ...(params.keyword ? { keyword: params.keyword } : {}),
+        ...(params.category ? { category: params.category } : {}),
+        ...(params.project_id ? { project_id: params.project_id } : {}),
+        ...(params.tag ? { tag: params.tag } : {}),
+      },
+    }),
+  detail: (id: number) => http.get<DocumentOut>(`/documents/${id}`),
+  upload: (
+    file: File,
+    options: {
+      title?: string
+      category?: DocumentCategory
+      source_type?: 'meeting' | 'project' | 'general'
+      project_id?: number | null
+      tags?: string
+    } = {},
+  ) => {
+    const form = new FormData()
+    form.append('file', file)
+    if (options.title) form.append('title', options.title)
+    form.append('category', options.category || 'other')
+    form.append('source_type', options.source_type || 'general')
+    if (options.project_id) form.append('project_id', String(options.project_id))
+    if (options.tags) form.append('tags', options.tags)
+    return http.post<DocumentOut>('/documents/upload', form, {
+      timeout: 180000,
+    })
+  },
+  createMarkdown: (data: {
+    title: string
+    category: DocumentCategory
+    source_type: 'meeting' | 'project' | 'general'
+    project_id?: number | null
+    tags: string[]
+    markdown: string
+  }) => http.post<DocumentOut>('/documents/markdown', data),
+  download: (id: number) =>
+    http.get<Blob>(`/documents/${id}/download`, {
+      responseType: 'blob',
+      timeout: 120000,
+    }),
+  delete: (id: number) =>
+    http.delete<{ message: string }>(`/documents/${id}`),
 }

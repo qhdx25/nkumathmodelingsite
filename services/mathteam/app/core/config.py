@@ -79,6 +79,14 @@ class Settings(BaseSettings):
         le=50,
     )
 
+    # ---- 项目与文档 ----
+    DOCUMENT_UPLOAD_DIR: str = "uploads/documents"
+    DOCUMENT_UPLOAD_MAX_BYTES: int = Field(
+        default=50 * 1024 * 1024,
+        ge=1024 * 1024,
+        le=200 * 1024 * 1024,
+    )
+
     # SettingsConfigDict 是 pydantic-settings v2 的写法
     model_config = SettingsConfigDict(
         env_file=".env",

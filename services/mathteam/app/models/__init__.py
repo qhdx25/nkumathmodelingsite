@@ -35,6 +35,14 @@ from app.funding.models import (
     FundingRequest,
     FundingStatus,
 )
+from app.projects.models import (
+    Project,
+    ProjectApprovalEvent,
+    ProjectMember,
+    ProjectProgress,
+    ProjectStatus,
+)
+from app.documents.models import Document
 
 __all__ = [
     "AdminLog",
@@ -72,4 +80,10 @@ __all__ = [
     "FundingApprovalEvent",
     "FundingRequest",
     "FundingStatus",
+    "Project",
+    "ProjectApprovalEvent",
+    "ProjectMember",
+    "ProjectProgress",
+    "ProjectStatus",
+    "Document",
 ]

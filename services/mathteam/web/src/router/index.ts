@@ -93,6 +93,36 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'projects',
+        name: 'projects',
+        component: () => import('@/views/projects/ProjectListView.vue'),
+        meta: {
+          requiresAuth: true,
+          permission: 'projects.view',
+          title: '项目申报',
+        },
+      },
+      {
+        path: 'projects/:id(\\d+)',
+        name: 'project-detail',
+        component: () => import('@/views/projects/ProjectDetailView.vue'),
+        meta: {
+          requiresAuth: true,
+          permission: 'projects.view',
+          title: '项目详情',
+        },
+      },
+      {
+        path: 'documents',
+        name: 'documents',
+        component: () => import('@/views/documents/DocumentLibraryView.vue'),
+        meta: {
+          requiresAuth: true,
+          permission: 'documents.view',
+          title: '文档系统',
+        },
+      },
+      {
         path: 'admin',
         name: 'admin',
         component: () => import('@/views/AdminView.vue'),

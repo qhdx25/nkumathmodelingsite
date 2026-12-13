@@ -70,7 +70,34 @@ export const assessmentPhaseLabels: Record<string, string> = {
   closed: '已关闭',
 }
 
+export const projectStatusLabels: Record<string, string> = {
+  draft: '草稿',
+  pending: '待审批',
+  approved: '已批准',
+  rejected: '已否决',
+  archived: '已归档',
+}
+
+export const projectTypeLabels: Record<string, string> = {
+  academic: '学术建设',
+  competition: '竞赛项目',
+  training: '培训活动',
+  activity: '协会活动',
+  publication: '出版成果',
+  other: '其他项目',
+}
+
+export const documentCategoryLabels: Record<string, string> = {
+  meeting_minutes: '会议纪要',
+  project_application: '项目申报',
+  project_progress: '项目进展',
+  report: '工作报告',
+  policy: '制度文件',
+  other: '其他文档',
+}
+
 export function label(key: string): string {
   return statusLabels[key] || categoryLabels[key] || awardLevelLabels[key] ||
-    fundingCategoryLabels[key] || key
+    fundingCategoryLabels[key] || projectStatusLabels[key] ||
+    projectTypeLabels[key] || documentCategoryLabels[key] || key
 }
