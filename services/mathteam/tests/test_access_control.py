@@ -96,3 +96,18 @@ def test_operator_can_assign_an_additional_identity(client):
     assert updated.status_code == 200, updated.text
     assert "secretariat_member" in updated.json()["identities"]
     assert "documents.manage" in updated.json()["effective_permissions"]
+    restored = client.put(
+        f"/api/v1/access/users/{alice['id']}/identities",
+        json={"identities": ["student"]},
+        headers=admin,
+    )
+    assert restored.status_code == 200
+
+
+def test_workspace_lists_three_independent_modules(client):
+    student = {"Authorization": f"Bearer {login(client, 'carol')}"}
+    response = client.get("/api/v1/workspace/modules", headers=student)
+    assert response.status_code == 200, response.text
+    modules = {item["key"]: item for item in response.json()}
+    assert set(modules) == {"teams", "assessments", "funding"}
+    assert all(item["accessible"] for item in modules.values())

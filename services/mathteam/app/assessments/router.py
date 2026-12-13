@@ -8,8 +8,7 @@ from fastapi.responses import StreamingResponse
 from app.api.deps import (
     CurrentUser,
     DB,
-    require_non_teacher,
-    require_teacher,
+    require_permission,
 )
 from app.assessments import service
 from app.assessments.models import (
@@ -36,8 +35,18 @@ from app.assessments.schemas import (
 from app.models.user import User, UserRole
 
 router = APIRouter(prefix="/assessments", tags=["线上测试"])
-TeacherUser = Annotated[User, Depends(require_teacher)]
-ParticipantUser = Annotated[User, Depends(require_non_teacher)]
+TeacherUser = Annotated[User, Depends(require_permission("assessments.grade"))]
+ManagerUser = Annotated[User, Depends(require_permission("assessments.create"))]
+ParticipantUser = Annotated[
+    User,
+    Depends(
+        require_permission(
+            "assessments.view",
+            "assessments.take",
+            require_all=True,
+        )
+    ),
+]
 
 
 def _stream_file(
@@ -131,7 +140,7 @@ def my_results(current: ParticipantUser, db: DB) -> list[dict]:
     response_model=list[AssessmentOut],
     summary="教师查看自己的测试",
 )
-def teacher_assessments(current: TeacherUser, db: DB) -> list[dict]:
+def teacher_assessments(current: ManagerUser, db: DB) -> list[dict]:
     return service.list_teacher_assessments(db, current)
 
 
@@ -184,7 +193,7 @@ def participant_assessments(
     summary="教师创建测试草稿",
 )
 def create_assessment(
-    payload: AssessmentCreate, current: TeacherUser, db: DB
+    payload: AssessmentCreate, current: ManagerUser, db: DB
 ) -> dict:
     return service.create_assessment(db, current, payload)
 
@@ -213,7 +222,7 @@ def assessment_detail(
 def update_assessment(
     assessment_id: int,
     payload: AssessmentUpdate,
-    current: TeacherUser,
+    current: ManagerUser,
     db: DB,
 ) -> dict:
     return service.update_assessment(db, current, assessment_id, payload)
@@ -228,7 +237,7 @@ def update_assessment(
 async def upload_assessment_file(
     assessment_id: int,
     kind: Annotated[AssessmentFileKind, Query()],
-    current: TeacherUser,
+    current: ManagerUser,
     db: DB,
     file: UploadFile = File(...),
 ) -> dict:
@@ -245,7 +254,7 @@ async def upload_assessment_file(
 async def delete_assessment_file(
     assessment_id: int,
     file_id: int,
-    current: TeacherUser,
+    current: ManagerUser,
     db: DB,
 ) -> dict:
     await service.delete_assessment_file(
@@ -260,7 +269,7 @@ async def delete_assessment_file(
     summary="发布测试",
 )
 def publish_assessment(
-    assessment_id: int, current: TeacherUser, db: DB
+    assessment_id: int, current: ManagerUser, db: DB
 ) -> dict:
     return service.publish_assessment(db, current, assessment_id)
 
@@ -271,7 +280,7 @@ def publish_assessment(
     summary="关闭测试",
 )
 def close_assessment(
-    assessment_id: int, current: TeacherUser, db: DB
+    assessment_id: int, current: ManagerUser, db: DB
 ) -> dict:
     return service.close_assessment(db, current, assessment_id)
 

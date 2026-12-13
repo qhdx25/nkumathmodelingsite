@@ -6,11 +6,11 @@
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, DB
+from app.api.deps import CurrentUser, DB, require_permission
 from app.core.config import settings
 from app.models.message import Message, MessageType, Notification
 from app.models.user import User
@@ -32,7 +32,12 @@ from app.ws.manager import manager
 router = APIRouter(prefix="/messages", tags=["团队交流"])
 
 
-@router.get("/teams/{team_id}", response_model=list[MessageOut], summary="团队聊天记录")
+@router.get(
+    "/teams/{team_id}",
+    response_model=list[MessageOut],
+    summary="团队聊天记录",
+    dependencies=[Depends(require_permission("teams.view"))],
+)
 def list_messages(
     team_id: int,
     db: DB,
@@ -73,6 +78,7 @@ def chat_policy() -> dict:
     response_model=MessageOut,
     status_code=201,
     summary="发送图片、视频或文件",
+    dependencies=[Depends(require_permission("teams.view"))],
 )
 async def upload_attachment(
     team_id: int,
@@ -124,6 +130,7 @@ async def upload_attachment(
     "/attachments/{message_id}/download",
     summary="下载聊天附件",
     response_class=StreamingResponse,
+    dependencies=[Depends(require_permission("teams.view"))],
 )
 async def download_attachment(
     message_id: int,

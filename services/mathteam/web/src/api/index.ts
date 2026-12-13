@@ -53,6 +53,7 @@ import type {
   Token,
   SubmissionDetail,
   UserOut,
+  WorkspaceModule,
 } from '@/types'
 
 const TOKEN_KEY = 'mathteam_token'
@@ -161,6 +162,10 @@ export const accessApi = {
     }),
   updateUserIdentities: (userId: number, identities: string[]) =>
     http.put<AccessUser>(`/access/users/${userId}/identities`, { identities }),
+}
+
+export const workspaceApi = {
+  modules: () => http.get<WorkspaceModule[]>('/workspace/modules'),
 }
 
 // ---------- 能力维度 ----------

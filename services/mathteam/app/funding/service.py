@@ -15,6 +15,7 @@ from app.funding.schemas import FundingRequestCreate
 from app.models.admin_log import AdminLog
 from app.models.message import Notification
 from app.models.user import User
+from app.access.service import has_permission
 
 
 def _applicant_brief(user: User) -> dict:
@@ -121,7 +122,9 @@ def get_detail(db: Session, current: User, request_id: int) -> dict:
     request = db.get(FundingRequest, request_id)
     if request is None:
         raise BusinessError("资金申请不存在", code=40401, http_status=404)
-    if request.applicant_id != current.id and not current.is_admin:
+    if request.applicant_id != current.id and not has_permission(
+        db, current, "funding.approve"
+    ):
         raise BusinessError("无权查看该资金申请", code=40301, http_status=403)
     return _detail(db, request)
 

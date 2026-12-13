@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ElMessage from 'element-plus/es/components/message/index.mjs'
-import { Search, Refresh } from '@element-plus/icons-vue'
-import { applicationApi, recruitmentApi } from '@/api'
-import type { TeamCard } from '@/types'
+import {
+  EditPen,
+  Refresh,
+  Search,
+  UserFilled,
+  Wallet,
+} from '@element-plus/icons-vue'
+import { applicationApi, recruitmentApi, workspaceApi } from '@/api'
+import type { TeamCard, WorkspaceModule } from '@/types'
 import { useUserStore } from '@/stores/user'
 import { label } from '@/utils/format'
 
@@ -19,6 +25,76 @@ const page = ref(1)   // 分页控件用 1 起始的页码
 const skip = ref(0)   // 后端接口用 0 起始的偏移量
 const limit = 12
 const tracks = ['math_modeling', 'data_analysis', 'optimization', 'other']
+const modules = ref<WorkspaceModule[]>([])
+
+const fallbackModules: WorkspaceModule[] = [
+  {
+    key: 'teams',
+    name: '组队平台',
+    description: '能力画像、智能匹配、队伍招募、申请审批与团队交流。',
+    path: '/teams',
+    permissions: ['teams.view'],
+    accessible: false,
+    metric_label: '开放招募',
+    metric_value: 0,
+    secondary_label: '模块状态',
+    secondary_value: 0,
+  },
+  {
+    key: 'assessments',
+    name: '线上测试',
+    description: '发布试题、在线作答、提交版本、阅卷评分与成绩排名。',
+    path: '/assessments',
+    permissions: ['assessments.view'],
+    accessible: false,
+    metric_label: '已发布测试',
+    metric_value: 0,
+    secondary_label: '模块状态',
+    secondary_value: 0,
+  },
+  {
+    key: 'funding',
+    name: '资金审批',
+    description: '提交经费申请、查看审批轨迹、预算复核与审批统计。',
+    path: '/funding/requests',
+    permissions: ['funding.view'],
+    accessible: false,
+    metric_label: '待处理申请',
+    metric_value: 0,
+    secondary_label: '模块状态',
+    secondary_value: 0,
+  },
+]
+
+const visibleModules = computed(() =>
+  modules.value.length ? modules.value : fallbackModules,
+)
+const moduleIcons = {
+  teams: UserFilled,
+  assessments: EditPen,
+  funding: Wallet,
+}
+
+async function loadModules() {
+  if (!store.isLoggedIn) {
+    modules.value = fallbackModules
+    return
+  }
+  modules.value = await workspaceApi.modules()
+}
+
+async function openModule(module: WorkspaceModule) {
+  if (!store.isLoggedIn) {
+    ElMessage.warning('登录后可进入独立业务模块')
+    await router.push('/login')
+    return
+  }
+  if (!module.accessible) {
+    ElMessage.warning('当前身份没有进入该模块的权限')
+    return
+  }
+  await router.push(module.path)
+}
 
 async function loadCards() {
   loading.value = true
@@ -52,7 +128,10 @@ function onPageChange(p: number) {
   loadCards()
 }
 
-onMounted(loadCards)
+onMounted(() => {
+  void loadCards()
+  void loadModules()
+})
 </script>
 
 <template>
@@ -60,8 +139,8 @@ onMounted(loadCards)
     <!-- 首屏横幅 -->
     <section class="hero">
       <div class="hero-inner">
-        <h1>找到合适的队友，一起拿下数学建模竞赛</h1>
-        <p>能力画像 · 智能匹配 · 队伍招募 · 协作交流，从发现队友到组队参赛的一站式平台</p>
+        <h1>一个账号，连接协会的独立业务工作台</h1>
+        <p>组队、测试、资金审批分模块运行，身份与权限由网站运维人员统一配置。</p>
         <div class="hero-actions">
           <el-button
             type="primary"
@@ -88,6 +167,40 @@ onMounted(loadCards)
     </section>
 
     <div class="page">
+      <h2 class="page-title">业务模块</h2>
+      <p class="page-desc">三个模块共享账号体系，但数据、权限和工作台彼此独立</p>
+      <div class="module-grid">
+        <button
+          v-for="module in visibleModules"
+          :key="module.key"
+          class="module-card"
+          :class="{ locked: !module.accessible && store.isLoggedIn }"
+          @click="openModule(module)"
+        >
+          <div class="module-icon">
+            <el-icon><component :is="moduleIcons[module.key as keyof typeof moduleIcons]" /></el-icon>
+          </div>
+          <div class="module-copy">
+            <div class="module-title">
+              <strong>{{ module.name }}</strong>
+              <el-tag
+                v-if="store.isLoggedIn"
+                size="small"
+                :type="module.accessible ? 'success' : 'info'"
+              >
+                {{ module.accessible ? '可访问' : '无权限' }}
+              </el-tag>
+              <el-tag v-else size="small" type="info">登录后进入</el-tag>
+            </div>
+            <p>{{ module.description }}</p>
+            <div class="module-metrics">
+              <span>{{ module.metric_label }} <b>{{ module.metric_value }}</b></span>
+              <span>{{ module.secondary_label }} <b>{{ module.secondary_value }}</b></span>
+            </div>
+          </div>
+        </button>
+      </div>
+
       <h2 class="page-title">正在招募的队伍</h2>
       <p class="page-desc">浏览队伍需求，筛选与你匹配的竞赛方向与技能</p>
 
@@ -207,6 +320,50 @@ onMounted(loadCards)
   background: rgba(255, 255, 255, .1);
   border-color: rgba(255, 255, 255, .36);
   backdrop-filter: blur(10px);
+}
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 42px;
+}
+.module-card {
+  display: flex;
+  gap: 16px;
+  padding: 22px;
+  text-align: left;
+  color: inherit;
+  border: 1px solid rgba(113, 10, 83, .14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 12px 34px rgba(64, 22, 52, .07);
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.module-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 40px rgba(64, 22, 52, .12);
+}
+.module-card.locked { opacity: .58; filter: saturate(.5); }
+.module-icon {
+  flex: 0 0 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 22px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #710a53, #b55d98);
+}
+.module-copy { min-width: 0; flex: 1; }
+.module-title { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.module-title strong { font-size: 17px; }
+.module-copy p { min-height: 44px; margin: 9px 0 14px; color: #74636f; font-size: 13px; line-height: 1.65; }
+.module-metrics { display: flex; gap: 18px; color: #917e8b; font-size: 12px; }
+.module-metrics b { margin-left: 4px; color: #710a53; font-size: 15px; }
+.page-title { scroll-margin-top: 20px; }
+@media (max-width: 980px) {
+  .module-grid { grid-template-columns: 1fr; }
 }
 .team-card { min-height: 230px; }
 .card-body .row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 14px; }

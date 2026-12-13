@@ -1,8 +1,8 @@
 """智能推荐接口（教程第 09 章）。"""
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, DB
+from app.api.deps import CurrentUser, DB, require_permission
 from app.models.recommendation import Recommendation
 from app.recommender.engine import (
     ALGORITHM_VERSION,
@@ -12,7 +12,11 @@ from app.recommender.engine import (
 from app.schemas.recommendation import RecommendationItem, RecommendationOut
 from app.services.team import is_leader
 
-router = APIRouter(prefix="/recommendations", tags=["智能推荐"])
+router = APIRouter(
+    prefix="/recommendations",
+    tags=["智能推荐"],
+    dependencies=[Depends(require_permission("teams.view"))],
+)
 
 
 def _persist(db, user_id: int, items: list[dict]) -> None:

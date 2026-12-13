@@ -3,7 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.api.deps import CurrentUser, DB, require_admin
+from app.api.deps import CurrentUser, DB, require_permission
 from app.funding.models import FundingStatus
 from app.funding.schemas import (
     FundingRequestCreate,
@@ -16,7 +16,9 @@ from app.models.user import User
 from app.schemas.common import Page
 
 router = APIRouter(prefix="/funding", tags=["资金审批"])
-AdminUser = Annotated[User, Depends(require_admin)]
+Approver = Annotated[User, Depends(require_permission("funding.approve"))]
+FundingViewer = Annotated[User, Depends(require_permission("funding.view"))]
+FundingCreator = Annotated[User, Depends(require_permission("funding.create"))]
 
 
 @router.post(
@@ -26,7 +28,7 @@ AdminUser = Annotated[User, Depends(require_admin)]
     summary="提交资金申请",
 )
 def submit_request(
-    payload: FundingRequestCreate, current: CurrentUser, db: DB
+    payload: FundingRequestCreate, current: FundingCreator, db: DB
 ) -> dict:
     return service.submit(db, current, payload)
 
@@ -37,7 +39,7 @@ def submit_request(
     summary="查看我的资金申请",
 )
 def my_requests(
-    current: CurrentUser,
+    current: FundingViewer,
     db: DB,
     request_status: Annotated[FundingStatus | None, Query(alias="status")] = None,
 ) -> list[dict]:
@@ -50,7 +52,7 @@ def my_requests(
     summary="管理员查看资金申请队列",
 )
 def admin_requests(
-    current: AdminUser,
+    current: Approver,
     db: DB,
     request_status: Annotated[FundingStatus | None, Query(alias="status")] = None,
     category: Annotated[str | None, Query(max_length=30)] = None,
@@ -74,7 +76,7 @@ def admin_requests(
     response_model=FundingStats,
     summary="管理员查看资金审批统计",
 )
-def funding_stats(current: AdminUser, db: DB) -> dict:
+def funding_stats(current: Approver, db: DB) -> dict:
     return service.stats(db)
 
 
@@ -83,7 +85,9 @@ def funding_stats(current: AdminUser, db: DB) -> dict:
     response_model=FundingRequestDetail,
     summary="查看资金申请详情与进度",
 )
-def request_detail(request_id: int, current: CurrentUser, db: DB) -> dict:
+def request_detail(
+    request_id: int, current: FundingViewer, db: DB
+) -> dict:
     return service.get_detail(db, current, request_id)
 
 
@@ -95,7 +99,7 @@ def request_detail(request_id: int, current: CurrentUser, db: DB) -> dict:
 def review_request(
     request_id: int,
     payload: FundingReviewPayload,
-    current: AdminUser,
+    current: Approver,
     db: DB,
 ) -> dict:
     return service.review(

@@ -1,7 +1,13 @@
 """招募发布与首页展示接口（教程第 07 章）。"""
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.api.deps import CurrentUser, DB, Paging, require_recruitment_owner
+from app.api.deps import (
+    CurrentUser,
+    DB,
+    Paging,
+    require_permission,
+    require_recruitment_owner,
+)
 from app.models.recruitment import Recruitment
 from app.schemas.common import Page
 from app.schemas.recruitment import (
@@ -60,6 +66,7 @@ def read_recruitment(recruitment_id: int, db: DB) -> dict:
     response_model=RecruitmentOut,
     status_code=201,
     summary="队长发布招募",
+    dependencies=[Depends(require_permission("teams.create"))],
 )
 def create_recruitment(
     team_id: int,
@@ -71,7 +78,12 @@ def create_recruitment(
     return recruitment_service.serialize_recruitment(db, rec)
 
 
-@router.patch("/{recruitment_id}", response_model=RecruitmentOut, summary="修改招募")
+@router.patch(
+    "/{recruitment_id}",
+    response_model=RecruitmentOut,
+    summary="修改招募",
+    dependencies=[Depends(require_permission("teams.create"))],
+)
 def patch_recruitment(
     recruitment_id: int,
     payload: RecruitmentUpdate,
@@ -86,7 +98,12 @@ def patch_recruitment(
     return recruitment_service.serialize_recruitment(db, updated)
 
 
-@router.post("/{recruitment_id}/close", response_model=RecruitmentOut, summary="关闭招募")
+@router.post(
+    "/{recruitment_id}/close",
+    response_model=RecruitmentOut,
+    summary="关闭招募",
+    dependencies=[Depends(require_permission("teams.create"))],
+)
 def close_recruitment(
     recruitment_id: int,
     db: DB,

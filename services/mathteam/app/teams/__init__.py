@@ -1,0 +1,1 @@
+"""Independent teaming module facade."""

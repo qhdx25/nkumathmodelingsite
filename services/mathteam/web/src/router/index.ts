@@ -40,13 +40,21 @@ const routes: RouteRecordRaw[] = [
         path: 'teams',
         name: 'teams',
         component: () => import('@/views/TeamsView.vue'),
-        meta: { requiresAuth: true, participantOnly: true, title: '我的团队' },
+        meta: {
+          requiresAuth: true,
+          permission: 'teams.view',
+          title: '我的团队',
+        },
       },
       {
         path: 'teams/:id',
         name: 'team-detail',
         component: () => import('@/views/TeamDetailView.vue'),
-        meta: { requiresAuth: true, participantOnly: true, title: '团队详情' },
+        meta: {
+          requiresAuth: true,
+          permission: 'teams.view',
+          title: '团队详情',
+        },
       },
       {
         path: 'recruitments',
@@ -58,19 +66,31 @@ const routes: RouteRecordRaw[] = [
         path: 'applications',
         name: 'applications',
         component: () => import('@/views/ApplicationsView.vue'),
-        meta: { requiresAuth: true, participantOnly: true, title: '申请管理' },
+        meta: {
+          requiresAuth: true,
+          permission: 'teams.view',
+          title: '申请管理',
+        },
       },
       {
         path: 'recommendations',
         name: 'recommendations',
         component: () => import('@/views/RecommendationsView.vue'),
-        meta: { requiresAuth: true, participantOnly: true, title: '智能推荐' },
+        meta: {
+          requiresAuth: true,
+          permission: 'teams.view',
+          title: '智能推荐',
+        },
       },
       {
         path: 'chat',
         name: 'chat',
         component: () => import('@/views/ChatView.vue'),
-        meta: { requiresAuth: true, participantOnly: true, title: '团队交流' },
+        meta: {
+          requiresAuth: true,
+          permission: 'teams.view',
+          title: '团队交流',
+        },
       },
       {
         path: 'admin',
@@ -101,7 +121,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/assessments/AssessmentListView.vue'),
         meta: {
           requiresAuth: true,
-          nonTeacherOnly: true,
+          permission: 'assessments.take',
           title: '测试列表',
         },
       },
@@ -111,7 +131,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/assessments/AssessmentResultsView.vue'),
         meta: {
           requiresAuth: true,
-          nonTeacherOnly: true,
+          permission: 'assessments.take',
           title: '成绩查询',
         },
       },
@@ -122,7 +142,7 @@ const routes: RouteRecordRaw[] = [
           import('@/views/assessments/TeacherAssessmentsView.vue'),
         meta: {
           requiresAuth: true,
-          teacherOnly: true,
+          permission: 'assessments.create',
           title: '发布测试',
         },
       },
@@ -132,7 +152,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/assessments/TeacherReviewView.vue'),
         meta: {
           requiresAuth: true,
-          teacherOnly: true,
+          permission: 'assessments.grade',
           reviewTab: 'grading',
           title: '批阅试卷',
         },
@@ -143,7 +163,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/assessments/TeacherReviewView.vue'),
         meta: {
           requiresAuth: true,
-          teacherOnly: true,
+          permission: 'assessments.grade',
           reviewTab: 'overview',
           title: '查看作答情况',
         },
@@ -154,7 +174,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/assessments/AssessmentDetailView.vue'),
         meta: {
           requiresAuth: true,
-          nonTeacherOnly: true,
+          permission: 'assessments.take',
           title: '在线作答',
         },
       },
@@ -173,7 +193,11 @@ const routes: RouteRecordRaw[] = [
         path: 'requests',
         name: 'funding-requests',
         component: () => import('@/views/funding/FundingRequestsView.vue'),
-        meta: { requiresAuth: true, title: '我的资金申请' },
+        meta: {
+          requiresAuth: true,
+          permission: 'funding.view',
+          title: '我的资金申请',
+        },
       },
       {
         path: 'review',
@@ -181,7 +205,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/funding/FundingReviewView.vue'),
         meta: {
           requiresAuth: true,
-          requiresAdmin: true,
+          permission: 'funding.approve',
           title: '审批中心',
         },
       },
@@ -220,15 +244,6 @@ router.beforeEach(async (to) => {
     !store.can(to.meta.permission)
   ) {
     return { name: 'home' }
-  }
-  if (to.meta.teacherOnly && !store.isTeacher) {
-    return { name: 'assessment-list' }
-  }
-  if (to.meta.nonTeacherOnly && store.isTeacher) {
-    return { name: 'assessment-manage' }
-  }
-  if (to.meta.participantOnly && !store.canParticipate) {
-    return { name: 'assessment-manage' }
   }
   return true
 })

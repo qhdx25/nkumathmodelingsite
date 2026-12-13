@@ -6,6 +6,7 @@ from app.api.deps import (
     CurrentUser,
     DB,
     require_application_reviewer,
+    require_permission,
     require_team_leader,
 )
 from app.models.application import Application
@@ -17,7 +18,11 @@ from app.schemas.application import (
 )
 from app.services import application as application_service
 
-router = APIRouter(prefix="/applications", tags=["申请审批"])
+router = APIRouter(
+    prefix="/applications",
+    tags=["申请审批"],
+    dependencies=[Depends(require_permission("teams.view"))],
+)
 
 
 @router.post(
@@ -63,6 +68,7 @@ def team_applications(
     "/{application_id}/review",
     response_model=ApplicationOut,
     summary="队长审批申请",
+    dependencies=[Depends(require_permission("teams.review"))],
 )
 def review_application(
     application_id: int,

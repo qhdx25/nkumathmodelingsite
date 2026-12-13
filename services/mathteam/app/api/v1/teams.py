@@ -2,7 +2,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, DB, require_team_leader
+from app.api.deps import (
+    CurrentUser,
+    DB,
+    require_permission,
+    require_team_leader,
+)
 from app.models.team import Team, TeamMember
 from app.models.user import User
 from app.schemas.team import TeamCreate, TeamDetail, TeamOut, TeamProfileOut
@@ -28,7 +33,12 @@ def team_out(db, team: Team) -> dict:
 
 # 静态路径 /mine 必须定义在 /{team_id} 之前，
 # 否则 "mine" 会被当成 team_id 去解析成 int，直接 422。
-@router.get("/mine", response_model=list[TeamOut], summary="我加入的团队")
+@router.get(
+    "/mine",
+    response_model=list[TeamOut],
+    summary="我加入的团队",
+    dependencies=[Depends(require_permission("teams.view"))],
+)
 def my_teams(current: CurrentUser, db: DB) -> list[dict]:
     teams = db.scalars(
         select(Team)
@@ -39,7 +49,13 @@ def my_teams(current: CurrentUser, db: DB) -> list[dict]:
     return [team_out(db, t) for t in teams]
 
 
-@router.post("", response_model=TeamOut, status_code=201, summary="创建团队")
+@router.post(
+    "",
+    response_model=TeamOut,
+    status_code=201,
+    summary="创建团队",
+    dependencies=[Depends(require_permission("teams.create"))],
+)
 def create_team(payload: TeamCreate, current: CurrentUser, db: DB) -> dict:
     team = team_service.create_team(db, current, payload)
     out = team_out(db, team)
@@ -74,6 +90,7 @@ def team_profile(team_id: int, db: DB) -> dict:
     "/{team_id}/members/{user_id}",
     response_model=TeamDetail,
     summary="队长添加成员",
+    dependencies=[Depends(require_permission("teams.review"))],
 )
 def add_member(
     team_id: int,

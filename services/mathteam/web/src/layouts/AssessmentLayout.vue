@@ -19,6 +19,9 @@ const store = useUserStore()
 
 const activeMenu = computed(() => route.path)
 const pageTitle = computed(() => (route.meta.title as string) || '线上测试')
+const isManager = computed(() => store.can('assessments.create'))
+const canGrade = computed(() => store.can('assessments.grade'))
+const canTake = computed(() => store.can('assessments.take'))
 const roleLabel = computed(() => {
   if (store.isTeacher) {
     return store.isAdmin ? '指导教师 · 管理员' : '指导教师'
@@ -39,7 +42,11 @@ async function logout() {
     <aside class="assessment-aside">
       <div
         class="assessment-brand"
-        @click="router.push(store.isTeacher ? '/assessments/manage' : '/assessments')"
+        @click="router.push(
+          isManager ? '/assessments/manage'
+            : canGrade ? '/assessments/grading'
+              : '/assessments'
+        )"
       >
         <div class="brand-mark">
           <el-icon><Reading /></el-icon>
@@ -50,7 +57,7 @@ async function logout() {
         </div>
       </div>
 
-      <div class="aside-caption">{{ store.isTeacher ? 'TEACHING' : 'ASSESSMENT' }}</div>
+      <div class="aside-caption">{{ isManager || canGrade ? 'TEACHING' : 'ASSESSMENT' }}</div>
       <el-menu
         :default-active="activeMenu"
         :router="true"
@@ -59,11 +66,13 @@ async function logout() {
         active-text-color="#ffffff"
         class="assessment-menu"
       >
-        <template v-if="store.isTeacher">
+        <template v-if="isManager">
           <el-menu-item index="/assessments/manage">
             <el-icon><EditPen /></el-icon>
             <template #title>发布测试</template>
           </el-menu-item>
+        </template>
+        <template v-if="canGrade">
           <el-menu-item index="/assessments/grading">
             <el-icon><DocumentChecked /></el-icon>
             <template #title>批阅试卷</template>
@@ -73,7 +82,7 @@ async function logout() {
             <template #title>查看作答情况</template>
           </el-menu-item>
         </template>
-        <template v-else>
+        <template v-if="canTake">
           <el-menu-item index="/assessments">
             <el-icon><List /></el-icon>
             <template #title>测试列表</template>
@@ -121,13 +130,13 @@ async function logout() {
       <header class="assessment-header">
         <div>
           <span class="header-kicker">
-            MATH TEAM · {{ store.isTeacher ? 'TEACHING CENTER' : 'ONLINE ASSESSMENT' }}
+            MATH TEAM · {{ isManager || canGrade ? 'TEACHING CENTER' : 'ONLINE ASSESSMENT' }}
           </span>
           <h1>{{ pageTitle }}</h1>
         </div>
         <div class="header-status">
           <span class="status-dot" />
-          {{ store.isTeacher ? '教师工作台' : '最新提交版本生效' }}
+          {{ isManager || canGrade ? '测试管理工作台' : '最新提交版本生效' }}
         </div>
       </header>
       <div class="assessment-content">

@@ -57,7 +57,7 @@ async function logout() {
             <el-icon><Tickets /></el-icon>
             <template #title>我的资金申请</template>
           </el-menu-item>
-          <el-menu-item v-if="store.isAdmin" index="/funding/review">
+          <el-menu-item v-if="store.can('funding.approve')" index="/funding/review">
             <el-icon><DataAnalysis /></el-icon>
             <template #title>审批中心</template>
           </el-menu-item>
@@ -75,7 +75,7 @@ async function logout() {
         >
           <el-menu-item index="/">
             <el-icon><House /></el-icon>
-            <template #title>返回组队平台</template>
+            <template #title>返回模块中心</template>
           </el-menu-item>
           <el-menu-item index="/profile">
             <el-icon><User /></el-icon>

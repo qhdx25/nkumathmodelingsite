@@ -69,6 +69,19 @@ export interface AccessUser {
   effective_permissions: string[]
 }
 
+export interface WorkspaceModule {
+  key: 'teams' | 'assessments' | 'funding' | string
+  name: string
+  description: string
+  path: string
+  permissions: string[]
+  accessible: boolean
+  metric_label: string
+  metric_value: number
+  secondary_label: string
+  secondary_value: number
+}
+
 export interface Token {
   access_token: string
   token_type: string
