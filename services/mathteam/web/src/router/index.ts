@@ -78,6 +78,16 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/AdminView.vue'),
         meta: { requiresAuth: true, requiresAdmin: true, title: '后台管理' },
       },
+      {
+        path: 'admin/access',
+        name: 'access-control',
+        component: () => import('@/views/access/AccessControlView.vue'),
+        meta: {
+          requiresAuth: true,
+          permission: 'permissions.manage',
+          title: '身份与权限',
+        },
+      },
     ],
   },
   {
@@ -203,6 +213,12 @@ router.beforeEach(async (to) => {
     }
   }
   if (to.meta.requiresAdmin && !store.isAdmin) {
+    return { name: 'home' }
+  }
+  if (
+    typeof to.meta.permission === 'string' &&
+    !store.can(to.meta.permission)
+  ) {
     return { name: 'home' }
   }
   if (to.meta.teacherOnly && !store.isTeacher) {

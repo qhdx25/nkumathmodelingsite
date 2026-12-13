@@ -28,6 +28,7 @@ from app.models import (  # noqa: F401 —— 导入即注册全部表到 Base.m
     RecruitmentStatus,
 )
 from app.schemas.capability import CapabilityCategory
+from app.access.service import seed_access_control
 
 # 六大能力维度（设计说明书 2.2 节）
 CAPABILITY_SEED = [
@@ -183,6 +184,7 @@ def seed_demo_data(db: Session) -> None:
             team.status = TeamStatus.FORMING
 
     db.commit()
+    seed_access_control(db)
 
 
 def init_db() -> None:
@@ -196,3 +198,6 @@ def init_db() -> None:
     if settings.SEED_DEMO_DATA:
         with SessionLocal() as db:
             seed_demo_data(db)
+    else:
+        with SessionLocal() as db:
+            seed_access_control(db)

@@ -8,6 +8,7 @@ from fastapi import APIRouter
 
 from app.funding.router import router as funding_router
 from app.assessments.router import router as assessment_router
+from app.access.router import router as access_router
 from app.api.v1 import (
     admin,
     applications,
@@ -22,6 +23,7 @@ from app.api.v1 import (
 
 router = APIRouter()
 router.include_router(auth.router)
+router.include_router(access_router)
 router.include_router(capabilities.router)
 router.include_router(profile.router)
 router.include_router(teams.router)

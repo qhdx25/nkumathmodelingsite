@@ -20,6 +20,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.access.service import require_permission_keys
 from app.core.config import settings
 from app.core.security import decode_token
 from app.db.session import get_db
@@ -85,39 +86,56 @@ def require_role(*roles: UserRole) -> Callable[..., User]:
     return guard
 
 
+def require_permission(
+    *permission_keys: str, require_all: bool = False
+) -> Callable[..., User]:
+    """Build a guard backed by the database permission matrix."""
+
+    def guard(
+        current: User = Depends(get_current_active_user),
+        db: Session = Depends(get_db),
+    ) -> User:
+        require_permission_keys(
+            db,
+            current,
+            permission_keys,
+            require_all=require_all,
+        )
+        return current
+
+    return guard
+
+
 def require_admin(
     current: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
 ) -> User:
-    """后台权限使用独立标记，不影响用户的学生 / 队长参赛身份。"""
-    if not current.is_admin:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="需要管理员权限",
-        )
+    """Backward-compatible alias for system permission management."""
+    require_permission_keys(
+        db, current, {"permissions.manage"}, require_all=True
+    )
     return current
 
 
 def require_teacher(
     current: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
 ) -> User:
-    """线上阅卷资格由教师身份决定，不随管理员权限而改变。"""
-    if current.role != UserRole.TEACHER:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="需要指导教师角色",
-        )
+    """Marking access is configured through the dynamic permission matrix."""
+    require_permission_keys(
+        db, current, {"assessments.grade"}, require_all=True
+    )
     return current
 
 
 def require_non_teacher(
     current: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
 ) -> User:
-    """学生和队长共用线上测试入口；管理员标记不改变该业务身份。"""
-    if current.role == UserRole.TEACHER:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="教师账号不能参加线上测试",
-        )
+    """Participant access is granted by the configurable matrix."""
+    require_permission_keys(
+        db, current, {"assessments.take"}, require_all=True
+    )
     return current
 
 

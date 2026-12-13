@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Bell, DataAnalysis, Document, EditPen, House, Message,
-  Monitor, Reading, Search, Setting, SwitchButton, User, UserFilled, Wallet,
+  Key, Monitor, Reading, Search, Setting, SwitchButton, User, UserFilled, Wallet,
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { messageApi } from '@/api'
@@ -82,6 +82,9 @@ async function logout() {
         </el-menu-item>
         <el-menu-item v-if="store.isAdmin" index="/admin">
           <el-icon><Setting /></el-icon><template #title>后台管理</template>
+        </el-menu-item>
+        <el-menu-item v-if="store.can('permissions.manage')" index="/admin/access">
+          <el-icon><Key /></el-icon><template #title>身份与权限</template>
         </el-menu-item>
       </el-menu>
       <div class="collapse-btn" @click="sidebarCollapsed = !sidebarCollapsed">

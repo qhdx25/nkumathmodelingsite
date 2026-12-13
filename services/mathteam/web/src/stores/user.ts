@@ -18,6 +18,8 @@ export const useUserStore = defineStore('user', () => {
   const canParticipate = computed(() =>
     ['student', 'leader'].includes(user.value?.role || ''),
   )
+  const can = (permission: string) =>
+    user.value?.permissions.includes(permission) === true
 
   /** 登录：成功后把 token 写入 localStorage 并拉取用户资料 */
   async function login(username: string, password: string) {
@@ -52,6 +54,7 @@ export const useUserStore = defineStore('user', () => {
     isAdmin,
     isTeacher,
     canParticipate,
+    can,
     login,
     fetchMe,
     logout,

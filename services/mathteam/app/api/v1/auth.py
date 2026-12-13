@@ -9,6 +9,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.db.session import get_db
 from app.models.user import User, UserStatus
 from app.schemas.user import Token, UserCreate, UserOut
+from app.access import service as access_service
 
 router = APIRouter(prefix="/auth", tags=["认证"])
 
@@ -64,6 +65,15 @@ def login(
 
 
 @router.get("/me", response_model=UserOut, summary="获取当前登录用户")
-def read_me(current: CurrentUser) -> User:
+def read_me(current: CurrentUser, db: DB) -> UserOut:
     """依赖链自动完成 token 解析、查库、状态检查，路由里只管返回。"""
-    return current
+    return UserOut.model_validate(current).model_copy(
+        update={
+            "identities": sorted(
+                access_service.user_identity_keys(db, current)
+            ),
+            "permissions": sorted(
+                access_service.permission_keys_for_user(db, current)
+            ),
+        }
+    )

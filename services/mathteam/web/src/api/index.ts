@@ -20,6 +20,7 @@ import ElMessage from 'element-plus/es/components/message/index.mjs'
 import type {
   ApplicationOut,
   ApplicationWithApplicant,
+  AccessUser,
   Assessment,
   AssessmentCreate,
   AssessmentFileKind,
@@ -37,6 +38,7 @@ import type {
   MessageOut,
   NotificationOut,
   Page,
+  PermissionMatrix,
   ProfileOut,
   ProfileUpdate,
   RecommendationItem,
@@ -59,6 +61,7 @@ const TOKEN_KEY = 'mathteam_token'
 interface ApiClient extends Pick<AxiosInstance, 'interceptors'> {
   get<T>(url: string, config?: AxiosRequestConfig): Promise<T>
   post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
+  put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
   patch<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>
   delete<T>(url: string, config?: AxiosRequestConfig): Promise<T>
 }
@@ -139,6 +142,25 @@ export const authApi = {
     college: string
   }) => http.post<UserOut>('/auth/register', data),
   me: () => http.get<UserOut>('/auth/me'),
+}
+
+export const accessApi = {
+  matrix: () => http.get<PermissionMatrix>('/access/matrix'),
+  updatePermissions: (identityKey: string, permissionKeys: string[]) =>
+    http.put<PermissionMatrix>(
+      `/access/identities/${identityKey}/permissions`,
+      { permission_keys: permissionKeys },
+    ),
+  users: (keyword = '', skip = 0, limit = 50) =>
+    http.get<Page<AccessUser>>('/access/users', {
+      params: {
+        skip,
+        limit,
+        ...(keyword ? { keyword } : {}),
+      },
+    }),
+  updateUserIdentities: (userId: number, identities: string[]) =>
+    http.put<AccessUser>(`/access/users/${userId}/identities`, { identities }),
 }
 
 // ---------- 能力维度 ----------

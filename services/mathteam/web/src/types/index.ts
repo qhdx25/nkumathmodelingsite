@@ -28,6 +28,45 @@ export interface UserOut {
   is_admin: boolean
   status: UserStatus
   created_at: string
+  identities: string[]
+  permissions: string[]
+}
+
+export interface IdentityDefinition {
+  key: string
+  name: string
+  description: string | null
+  sort_order: number
+  is_builtin: boolean
+}
+
+export interface PermissionDefinition {
+  key: string
+  module: string
+  action: string
+  name: string
+  description: string | null
+  sort_order: number
+}
+
+export interface PermissionMatrixRow extends IdentityDefinition {
+  permission_keys: string[]
+}
+
+export interface PermissionMatrix {
+  identities: PermissionMatrixRow[]
+  permissions: PermissionDefinition[]
+}
+
+export interface AccessUser {
+  id: number
+  username: string
+  real_name: string | null
+  email: string
+  role: UserRole
+  is_admin: boolean
+  identities: string[]
+  effective_permissions: string[]
 }
 
 export interface Token {

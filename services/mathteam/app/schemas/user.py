@@ -89,6 +89,8 @@ class UserOut(BaseModel):
     is_admin: bool
     status: UserStatus
     created_at: datetime
+    identities: list[str] = Field(default_factory=list)
+    permissions: list[str] = Field(default_factory=list)
 
 
 class Token(BaseModel):
