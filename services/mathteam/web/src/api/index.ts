@@ -74,7 +74,7 @@ interface ApiClient extends Pick<AxiosInstance, 'interceptors'> {
 }
 
 const rawHttp = axios.create({
-  // 开发环境基路径为 /，生产构建可位于 /team/ 等子路径。
+  // 开发环境基路径为 /，生产构建位于 /admin/ 子路径。
   baseURL:
     import.meta.env.VITE_API_BASE ||
     `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`,

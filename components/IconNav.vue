@@ -27,7 +27,7 @@ const items = computed(() => [
   { label: isEn.value ? 'Competitions' : '赛事信息', to: '/competition', icon: ICONS.calendar },
   { label: isEn.value ? 'Training' : '校队培训', to: '/training', icon: ICONS.board },
   { label: isEn.value ? 'Resources' : '建模资料', to: '/materials', icon: ICONS.folder },
-  { label: isEn.value ? 'Team up' : '组队平台', to: '/team', icon: ICONS.users },
+  { label: isEn.value ? 'OA Portal' : '线上OA平台', to: '/admin', icon: ICONS.users },
   { label: isEn.value ? 'Notices' : '信息公示', to: '/notice', icon: ICONS.megaphone },
   { label: isEn.value ? 'Join us' : '加入我们', to: '/recruit', icon: ICONS.join },
 ])

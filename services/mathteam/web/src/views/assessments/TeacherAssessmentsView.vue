@@ -432,6 +432,7 @@ onMounted(load)
                 <el-button>选择试题</el-button>
               </el-upload>
               <el-button
+                class="upload-action-button"
                 type="primary"
                 plain
                 :loading="uploading === 'paper'"
@@ -452,6 +453,7 @@ onMounted(load)
                 <el-button>选择 ZIP</el-button>
               </el-upload>
               <el-button
+                class="upload-action-button"
                 type="primary"
                 plain
                 :loading="uploading === 'bundle'"
@@ -537,6 +539,12 @@ onMounted(load)
 .upload-grid h4 { margin: 0; color: var(--mt-primary); }
 .upload-grid p { margin: 5px 0 12px; color: var(--mt-muted); font-size: 11px; }
 .upload-grid .el-button { margin-top: 8px; }
+.upload-grid .upload-action-button,
+.upload-grid .upload-action-button:hover,
+.upload-grid .upload-action-button:focus,
+.upload-grid .upload-action-button:active {
+  color: #fff !important;
+}
 @media (max-width: 720px) {
   .form-grid, .upload-grid { grid-template-columns: 1fr; }
 }

@@ -1,22 +1,22 @@
-# 官网与协会组队平台部署
+# 官网与线上 OA 平台部署
 
-官网保持根目录 Vue 项目，`/team` 为协会组队平台入口。独立模块位于 `services/mathteam/`，来源 Team 分支提交 `226a437`，官网基础为 main 提交 `078321c`。通过目录迁入整合，不强行合并无共同祖先的历史。
+官网保持根目录 Vue 项目，`/admin` 为线上 OA 平台入口。独立模块位于 `services/mathteam/`，来源 Team 分支提交 `226a437`，官网基础为 main 提交 `078321c`。旧的 `/team` 官网占位页及数据已删除，官网入口整页跳转到独立 OA 应用。
 
-## 官网 Vercel 项目
+## 官网项目
 
 - Root Directory：仓库根目录。
 - 安装：`npm ci`；构建：`npm run build`；产物：`dist`。
-- 配置 `VITE_TEAM_PLATFORM_URL=https://你的组队平台域名` 并重新构建。未设置时显示接入中，不提供无效按钮。
-- 保留根目录 vercel.json，官网其他导航不变。
+- 官网不再依赖 `VITE_TEAM_PLATFORM_URL`；“线上OA平台”入口统一指向同源 `/admin/`。
+- 官网与 OA 是两个独立 SPA，`assets/portalAccess.js` 负责把官网中的 `/admin` 链接交给浏览器整页跳转。
+- 保留根目录 `vercel.json`，官网其他导航不变。
 
-## 平台前端 Vercel 项目
+## OA 前端
 
-- 新建独立项目，Root Directory 为 `services/mathteam/web`。
-- 安装：`npm ci`；构建：`npm run build`；产物：`dist`。
-- 配置 `VITE_API_BASE=https://你的后端域名/api/v1`。
-- 配置 `VITE_WS_BASE=wss://你的后端域名/ws`。
-- 两项均为构建时环境变量，修改后重新部署。生产环境不使用 Vite 开发代理。
-- 子目录 vercel.json 提供 SPA 回退，支持直接访问登录、团队详情等页面。
+- 工程目录：`services/mathteam/web`。
+- 本地开发：`npm run dev`，接口代理仍为 `/api/v1` 与 `/ws`。
+- 生产子路径构建：`npm ci && npm run build:admin`；产物：`dist`，部署到官网静态根目录的 `admin/` 目录。
+- 未显式配置 `VITE_API_BASE`、`VITE_WS_BASE` 时，客户端自动使用 `/admin/api/v1` 与 `/admin/ws`；跨域部署时可改为完整 URL。
+- `services/mathteam/deploy/nginx/mathteam.conf` 提供官网、OA SPA、API 与 WebSocket 的同源部署配置。
 
 ## 后端
 
@@ -30,7 +30,7 @@ SECRET_KEY=替换为随机长密钥
 DATABASE_URL=postgresql+psycopg://用户:密码@数据库地址:5432/mathteam
 AUTO_CREATE_TABLES=false
 SEED_DEMO_DATA=false
-ALLOWED_ORIGINS=https://你的组队平台域名
+ALLOWED_ORIGINS=https://你的OA平台域名
 CHAT_UPLOAD_DIR=/data/chat
 RESUME_UPLOAD_DIR=/data/resumes
 ASSESSMENT_UPLOAD_DIR=/data/assessments
@@ -43,10 +43,11 @@ DOCUMENT_UPLOAD_DIR=/data/documents
 
 ## 上线验收与回滚
 
-1. 后端 `/health` 正常，迁移成功，生产环境无演示账号。
-2. 平台首页、注册、登录、刷新团队详情正常。
-3. 验证组队申请审批、权限矩阵即时生效、资金审批、线上测试、项目申报和 Markdown 文档转换/下载。
-4. 官网预览中配置平台预览地址，检查 `/team` 和原有培训、资料页面。
-5. 验收通过后通过 PR 合并集成分支，再发布三个服务。
+1. `/admin/health` 正常，迁移成功，生产环境不写入演示数据。
+2. 官网首页与导航显示“线上OA平台”，点击后整页进入 `/admin/`；旧 `/team` 不再提供静态页面。
+3. OA 首页、注册、登录、团队详情正常；直接刷新 `/admin/` 下的任意前端路由仍进入 OA。
+4. 网站运维管理员可在“身份与权限”中修改并保存权限矩阵，业务接口即时生效。
+5. 验证组队申请审批、资金审批、线上测试、项目申报、Markdown 文档转换/下载及教师上传按钮样式。
+6. 验收通过后合并 `deploy/mathteam`，先发布后端，再原子切换前端目录并重载 Nginx。
 
-平台部署失败时可回滚独立平台；官网入口地址可恢复或清空后重新构建。新增迁移 `f6b8c0d2e4a1` 和 `e4a7b9c1d2f3` 提供了 `downgrade()`，但生产回退前应先备份项目和文档数据，并确认旧版本代码不再访问新增表。
+平台部署失败时可回滚独立平台与官网构建产物；回滚入口地址时同步恢复旧 Nginx 配置并重载。新增迁移 `f6b8c0d2e4a1` 和 `e4a7b9c1d2f3` 提供了 `downgrade()`，但生产回退前应先备份项目和文档数据，并确认旧版本代码不再访问新增表。

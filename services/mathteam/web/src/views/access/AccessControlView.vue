@@ -171,13 +171,15 @@ onMounted(load)
               <strong>{{ moduleNames[module] || module }}</strong>
               <span>{{ permissions.length }} 项</span>
             </div>
-            <label
+            <div
               v-for="permission in permissions"
               :key="permission.key"
               class="permission-row"
             >
               <el-checkbox
                 :model-value="hasPermission(permission.key)"
+                :disabled="saving"
+                :aria-label="`${selectedRow.name}：${permission.name}`"
                 @update:model-value="togglePermission(permission.key, $event)"
               />
               <span class="permission-name">{{ permission.name }}</span>
@@ -185,7 +187,7 @@ onMounted(load)
                 {{ actionNames[permission.action] || permission.action }}
               </el-tag>
               <small>{{ permission.description }}</small>
-            </label>
+            </div>
           </div>
         </div>
       </div>
@@ -287,7 +289,7 @@ h1 { margin: 7px 0 6px; font-size: 28px; }
 .permission-group { border: 1px solid #eee2ec; border-radius: 13px; padding: 14px; background: #fffafd; }
 .group-head { display: flex; justify-content: space-between; padding-bottom: 9px; border-bottom: 1px solid #f0e5ee; }
 .group-head span, .permission-row small { color: #95818f; font-size: 11px; }
-.permission-row { display: grid; grid-template-columns: auto 1fr auto; gap: 7px; align-items: center; padding: 9px 0; cursor: pointer; }
+.permission-row { display: grid; grid-template-columns: auto 1fr auto; gap: 7px; align-items: center; padding: 9px 0; }
 .permission-row small { grid-column: 2 / 4; padding-left: 24px; }
 .permission-name { font-size: 13px; font-weight: 650; }
 .save-bar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-top: 18px; padding-top: 18px; border-top: 1px solid #eee3ec; }

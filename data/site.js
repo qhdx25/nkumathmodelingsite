@@ -8,7 +8,7 @@ export const nav = [
   { label: '竞赛', to: '/competition' },
   { label: '校队培训', to: '/training' },
   { label: '建模资料', to: '/materials' },
-  { label: '组队平台', to: '/team' },
+  { label: '线上OA平台', to: '/admin' },
   { label: '信息公示', to: '/notice' },
 ]
 
@@ -29,7 +29,7 @@ export const stripNav = [
   { label: '校队培训', to: '/training' },
   { label: '建模资料', to: '/materials' },
   { label: '组织架构', to: '/committee' },
-  { label: '组队平台', to: '/team' },
+  { label: '线上OA平台', to: '/admin' },
 ]
 
 // 页脚次级入口：不在主导航里，但内容不能丢
@@ -241,11 +241,11 @@ export const entries = [
     action: '打开资料库',
   },
   {
-    kicker: '组队',
-    title: '组队平台',
-    body: '发布招募、寻找队友、交流经验。',
-    to: '/team',
-    action: '进入组队平台',
+    kicker: 'OA',
+    title: '线上OA平台',
+    body: '组队协作、线上测试、项目申报与文档办理。',
+    to: '/admin',
+    action: '进入线上OA平台',
   },
 ]
 
@@ -320,10 +320,10 @@ export const directory = [
     links: ['理事会与常务理事会', '秘书处与竞赛部', '协会章程'],
   },
   {
-    label: '组队平台',
-    to: '/team',
-    desc: '发布招募、寻找队友与经验交流',
-    links: ['发布招募信息', '寻找队友', '赛后经验交流'],
+    label: '线上OA平台',
+    to: '/admin',
+    desc: '协会业务办理、线上测试与协作',
+    links: ['组队与团队协作', '线上测试与阅卷', '项目申报与文档'],
   },
 ]
 

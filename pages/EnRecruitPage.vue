@@ -74,7 +74,7 @@ const faq = [
         <div class="recruit-apply">
           <p>
             Once the recruitment notice is published, submit the form linked in the school WeChat
-            article. You are also welcome to find teammates on the Chinese team-up board and enter
+            article. You are also welcome to find teammates on the Chinese online OA portal and enter
             the campus contest first.
           </p>
           <p class="recruit-meta">

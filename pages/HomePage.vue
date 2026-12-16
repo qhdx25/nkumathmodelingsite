@@ -115,7 +115,7 @@ const sideGroups = {
 const sideList = computed(() => sideGroups[sideTab.value] || [])
 const sideLinks = { contest: '/competition', training: '/training', material: '/materials' }
 
-// 第二组：组织架构 / 组队平台
+// 第二组：组织架构 / 线上 OA 平台
 const side2Groups = {
   committee: [
     { label: '会员代表大会', meta: '最高权力机构' },
@@ -125,18 +125,18 @@ const side2Groups = {
     { label: '宣传部', meta: '内容与视觉' },
     { label: '工作委员会', meta: '专项工作' },
   ],
-  team: [
-    { label: '发布招募信息', meta: '缺队友时发这里' },
-    { label: '寻找队友', meta: '按方向筛选' },
-    { label: '往届组队记录', meta: '2024 起' },
-    { label: '组队交流群', meta: '飞书群' },
+  oa: [
+    { label: '团队协作', meta: '能力画像与智能组队' },
+    { label: '线上测试', meta: '发布、作答与阅卷' },
+    { label: '项目申报', meta: '申报、审批与进展' },
+    { label: '文档中心', meta: '检索、预览与归档' },
   ],
 }
 const side2List = computed(() => side2Groups[side2Tab.value] || [])
 // 概况带的莲花线稿水印（走资源解析器，单文件构建时内联成 data URL）
 const decoStyle = { backgroundImage: `url(${imgUrl('/img/deco/lotus.jpg')})` }
 
-const side2Links = { committee: '/committee', team: '/team' }
+const side2Links = { committee: '/committee', oa: '/admin' }
 
 // 列表行悬停：记录鼠标在行内的位置，交给 ::before 的径向渐变做浅紫跟随
 function onRowMove(e) {
@@ -342,13 +342,13 @@ function seriesGo(step) {
       </div>
     </section>
 
-    <!-- 第二组：组织架构 / 组队平台 -->
+    <!-- 第二组：组织架构 / 线上 OA 平台 -->
     <section id="association" class="side-band side-band-alt">
       <div class="container side-inner">
         <div class="side-panel">
           <div class="side-tabs">
             <button type="button" :class="{ 'is-active': side2Tab === 'committee' }" @click="side2Tab = 'committee'">组织架构</button>
-            <button type="button" :class="{ 'is-active': side2Tab === 'team' }" @click="side2Tab = 'team'">组队平台</button>
+            <button type="button" :class="{ 'is-active': side2Tab === 'oa' }" @click="side2Tab = 'oa'">线上OA平台</button>
             <RouterLink class="side-more" :to="side2Links[side2Tab]">更多 &gt;</RouterLink>
           </div>
           <ul class="side-list">
